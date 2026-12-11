@@ -4,6 +4,7 @@ use App\Http\Controllers\RepositoryController;
 use App\Http\Middleware\CommunityLicenceCheck;
 use App\Http\Middleware\EnterpriseLicenceCheck;
 use App\Http\Middleware\ForceBasicAuth;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ReleaseAuth;
 use App\Jobs\Release;
 use App\Models\Repository;
@@ -14,9 +15,7 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::inertia('/', 'Welcome');
 
 Route::middleware(ReleaseAuth::class)
     ->post('/repository/{repository:name}/release', function (Repository $repository) {
@@ -31,6 +30,7 @@ Route::middleware(ForceBasicAuth::class)->withoutMiddleware([
     StartSession::class,
     ShareErrorsFromSession::class,
     PreventRequestForgery::class,
+    HandleInertiaRequests::class,
 ])->group(function () {
     Route::get('/repository/community/{repository:name}/{path}', RepositoryController::class)
         ->where('path', '.*')
