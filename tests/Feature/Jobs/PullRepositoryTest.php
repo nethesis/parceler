@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\PruneSnapshots;
 use App\Jobs\PullRepository;
 use App\Models\Release;
 use App\Models\Snapshot;
@@ -79,6 +80,17 @@ it('releases the new snapshot', function () {
     PullRepository::dispatchSync('nethsecurity');
 
     expect(Release::current('nethsecurity')->first()->snapshot_id)->toBe(Snapshot::sole()->id);
+});
+
+it('prunes old snapshots after releasing a new one', function () {
+    Queue::fake([PruneSnapshots::class]);
+    $upstream = Storage::fake('upstream');
+    Storage::fake('snapshots');
+    $upstream->put('stable/8.9.0/packages/packages.adb', 'index');
+
+    PullRepository::dispatchSync('nethsecurity');
+
+    Queue::assertPushed(fn (PruneSnapshots $job): bool => $job->repository === 'nethsecurity');
 });
 
 it('deletes a snapshot left unfinished by a failed attempt and pulls again', function () {

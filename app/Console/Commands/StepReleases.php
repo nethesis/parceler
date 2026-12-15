@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Jobs\PruneSnapshots;
 use App\Models\Release;
 use App\ReleaseState;
 use Illuminate\Console\Command;
@@ -42,6 +43,7 @@ class StepReleases extends Command
                 'percentage' => $percentage,
                 'state' => $percentage === 100 ? ReleaseState::COMPLETE : ReleaseState::ROLLING,
             ]);
+            PruneSnapshots::dispatch($repository);
             $this->info("Release of '$repository' moved to $percentage%.");
         }
 
