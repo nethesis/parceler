@@ -3,6 +3,7 @@
 namespace App\Logic;
 
 use Carbon\Carbon;
+use DateTimeInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
@@ -15,7 +16,7 @@ class LicenceVerification
 
     public function communityCheck(string $systemId, string $secret): bool
     {
-        if (Cache::has($systemId)) {
+        if ($this->isCached('community', $systemId, $secret)) {
             Log::debug('Cache hit');
         } else {
             Log::debug('Cache miss, sending request');
@@ -37,7 +38,7 @@ class LicenceVerification
                     }
                 }
                 Log::debug('Subscription is valid, caching the request until expiry.');
-                Cache::put($systemId, true, $response->json('subscription.valid_until', $validUntil));
+                $this->cache('community', $systemId, $secret, $validUntil);
             } catch (ConnectionException $e) {
                 Log::error('Connection error: '.$e->getMessage());
 
@@ -54,7 +55,7 @@ class LicenceVerification
 
     public function enterpriseCheck(string $systemId, string $secret): bool
     {
-        if (Cache::has($systemId)) {
+        if ($this->isCached('enterprise', $systemId, $secret)) {
             Log::debug('Cache hit');
         } else {
             Log::debug('Cache miss, sending request');
@@ -63,7 +64,7 @@ class LicenceVerification
                     ->get($this->enterpriseEndpoint)
                     ->throw();
                 Log::debug('Caching the request, code received is: '.$response->status());
-                Cache::put($systemId, true, now()->addDays(2));
+                $this->cache('enterprise', $systemId, $secret, now()->addDays(2));
             } catch (ConnectionException $e) {
                 Log::error('Connection error: '.$e->getMessage());
 
@@ -76,5 +77,20 @@ class LicenceVerification
         }
 
         return true;
+    }
+
+    /**
+     * True when the same edition already verified the machine with this secret.
+     */
+    private function isCached(string $edition, string $systemId, string $secret): bool
+    {
+        $hash = Cache::get("licence-$edition-$systemId");
+
+        return is_string($hash) && hash_equals($hash, hash('sha256', $secret));
+    }
+
+    private function cache(string $edition, string $systemId, string $secret, DateTimeInterface $until): void
+    {
+        Cache::put("licence-$edition-$systemId", hash('sha256', $secret), $until);
     }
 }
