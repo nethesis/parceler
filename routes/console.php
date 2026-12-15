@@ -9,3 +9,5 @@ Schedule::call(function () {
         SyncRepository::dispatch($repository);
     }
 })->name('Sync Repositories')->daily();
+
+Schedule::command('repository:pull')->name('Pull Repositories')->daily();

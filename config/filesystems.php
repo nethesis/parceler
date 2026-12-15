@@ -60,6 +60,21 @@ return [
             'report' => false,
         ],
 
+        'upstream' => [
+            'driver' => 's3',
+            'credentials' => false,
+            'region' => env('UPSTREAM_REGION', 'us-east-1'),
+            'bucket' => env('UPSTREAM_BUCKET', 'nethsecurity'),
+            'endpoint' => env('UPSTREAM_ENDPOINT', 'https://ams3.digitaloceanspaces.com'),
+            'throw' => true,
+        ],
+
+        'snapshots' => [
+            'driver' => 'local',
+            'root' => storage_path('app/snapshots'),
+            'throw' => true,
+        ],
+
     ],
 
     /*

@@ -11,6 +11,18 @@ return [
     ],
 
     /*
+     * Repositories pulled from the upstream disk, keyed by the name used in the download URL.
+     * The highest keep_versions semver directories are pulled, skipping the excluded ones.
+     */
+    'repositories' => [
+        'nethsecurity' => [
+            'upstream_prefix' => 'stable',
+            'exclude_versions' => ['23.05.3', '23.05.4', '23.05.5', '24.10.0'],
+            'keep_versions' => 2,
+        ],
+    ],
+
+    /*
      * This directory will contain to the repositories that are synced.
      * Subdirectories are expected to be named after the repository.
      */
