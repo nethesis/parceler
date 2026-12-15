@@ -11,3 +11,5 @@ Schedule::call(function () {
 })->name('Sync Repositories')->daily();
 
 Schedule::command('repository:pull')->name('Pull Repositories')->daily();
+
+Schedule::command('release:step')->name('Step Releases')->dailyAt('02:00');

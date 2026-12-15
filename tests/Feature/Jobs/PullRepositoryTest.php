@@ -1,6 +1,7 @@
 <?php
 
 use App\Jobs\PullRepository;
+use App\Models\Release;
 use App\Models\Snapshot;
 use App\SnapshotState;
 use Illuminate\Support\Facades\Queue;
@@ -70,20 +71,14 @@ it('creates a new snapshot reusing the local copy of unchanged files', function 
         ->and($local->get("$latest->path/8.9.0/packages/ns-api.apk"))->toBe('local copy');
 });
 
-it('serves the new snapshot as soon as it is ready', function () {
-    freezeTime();
+it('releases the new snapshot', function () {
     $upstream = Storage::fake('upstream');
     Storage::fake('snapshots');
     $upstream->put('stable/8.9.0/packages/packages.adb', 'index');
-    PullRepository::dispatchSync('nethsecurity');
-    $previous = Snapshot::currentPath('nethsecurity');
-    $upstream->put('stable/8.9.0/packages/packages.adb', 'new index');
 
-    travel(1)->day();
     PullRepository::dispatchSync('nethsecurity');
 
-    expect(Snapshot::currentPath('nethsecurity'))->not->toBe($previous)
-        ->toBe(Snapshot::latest('id')->value('path'));
+    expect(Release::current('nethsecurity')->first()->snapshot_id)->toBe(Snapshot::sole()->id);
 });
 
 it('deletes a snapshot left unfinished by a failed attempt and pulls again', function () {

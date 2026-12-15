@@ -7,6 +7,7 @@
 
 namespace App\Jobs;
 
+use App\Models\Release;
 use App\Models\Snapshot;
 use App\SnapshotState;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -108,7 +109,8 @@ class PullRepository implements ShouldBeUnique, ShouldQueue
             }
         }
 
-        $snapshot->markReady();
+        $snapshot->update(['state' => SnapshotState::READY]);
+        Release::start($snapshot);
         Log::info("Snapshot $snapshot->path ready.");
     }
 }

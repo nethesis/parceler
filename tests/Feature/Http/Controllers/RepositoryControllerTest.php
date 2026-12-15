@@ -1,7 +1,9 @@
 <?php
 
 use App\Logic\LicenceVerification;
+use App\Models\Release;
 use App\Models\Snapshot;
+use App\Models\TicketOverride;
 use Illuminate\Support\Facades\Storage;
 use Mockery\MockInterface;
 
@@ -35,7 +37,7 @@ describe('valid licence provided', function () {
     });
 
     it('hands a mirrored file to nginx', function () {
-        $snapshot = Snapshot::factory()->create(['repository' => 'nethsecurity']);
+        $snapshot = Release::factory()->complete()->for(Snapshot::factory()->state(['repository' => 'nethsecurity']))->create()->snapshot;
         Storage::fake('snapshots')->put("$snapshot->path/8.9.0/packages/x86_64/base/packages.adb", 'index');
 
         withBasicAuth(fake()->uuid(), '')
@@ -45,8 +47,29 @@ describe('valid licence provided', function () {
             ->assertHeader('Content-Type', '');
     });
 
+    it('serves the snapshot of the machine ticket', function (int $ticket, string $expected) {
+        $complete = Release::factory()->complete()->for(Snapshot::factory()->state(['repository' => 'nethsecurity']))->create();
+        $rolling = Release::factory()->for(Snapshot::factory()->state(['repository' => 'nethsecurity']))->create([
+            'previous_release_id' => $complete->id,
+            'percentage' => 5,
+        ]);
+        $paths = ['rolling' => $rolling->snapshot->path, 'complete' => $complete->snapshot->path];
+        $local = Storage::fake('snapshots');
+        foreach ($paths as $path) {
+            $local->put("$path/latest_release", '8.9.0');
+        }
+        TicketOverride::factory()->create(['system_id' => 'NETH-1', 'ticket' => $ticket]);
+
+        withBasicAuth('NETH-1', '')
+            ->get('/repository/enterprise/nethsecurity/latest_release')
+            ->assertHeader('X-Accel-Redirect', "/_snapshots/$paths[$expected]/latest_release");
+    })->with([
+        'below the bar' => [0, 'rolling'],
+        'above the bar' => [99, 'complete'],
+    ]);
+
     it('does not start a session on download', function () {
-        $snapshot = Snapshot::factory()->create(['repository' => 'nethsecurity']);
+        $snapshot = Release::factory()->complete()->for(Snapshot::factory()->state(['repository' => 'nethsecurity']))->create()->snapshot;
         Storage::fake('snapshots')->put("$snapshot->path/8.9.0/packages/x86_64/base/packages.adb", 'index');
 
         withBasicAuth(fake()->uuid(), '')
@@ -56,7 +79,7 @@ describe('valid licence provided', function () {
     });
 
     it('redirects to the upstream copy of a file that is not mirrored', function () {
-        Snapshot::factory()->create(['repository' => 'nethsecurity']);
+        Release::factory()->complete()->for(Snapshot::factory()->state(['repository' => 'nethsecurity']))->create();
         Storage::fake('snapshots');
 
         withBasicAuth(fake()->uuid(), '')
