@@ -32,11 +32,11 @@ Route::middleware(ForceBasicAuth::class)->withoutMiddleware([
     PreventRequestForgery::class,
     HandleInertiaRequests::class,
 ])->group(function () {
-    Route::get('/repository/community/{repository:name}/{path}', RepositoryController::class)
+    Route::get('/repository/community/{repository}/{path}', RepositoryController::class)
         ->where('path', '.*')
         ->middleware(CommunityLicenceCheck::class);
 
-    Route::get('/repository/enterprise/{repository:name}/{path}', RepositoryController::class)
+    Route::get('/repository/enterprise/{repository}/{path}', RepositoryController::class)
         ->where('path', '.*')
         ->middleware(EnterpriseLicenceCheck::class);
 });

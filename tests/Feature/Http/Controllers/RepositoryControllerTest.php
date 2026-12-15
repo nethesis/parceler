@@ -1,20 +1,27 @@
 <?php
 
 use App\Logic\LicenceVerification;
-use App\Models\Repository;
-use Illuminate\Http\UploadedFile;
+use App\Models\Snapshot;
 use Illuminate\Support\Facades\Storage;
 use Mockery\MockInterface;
 
 use function Pest\Laravel\get;
 use function Pest\Laravel\withBasicAuth;
 
+beforeEach(function () {
+    config([
+        'repositories.repositories' => [
+            'nethsecurity' => ['upstream_prefix' => 'stable', 'exclude_versions' => [], 'keep_versions' => 2],
+        ],
+        'filesystems.disks.upstream.url' => 'https://updates.example.com',
+    ]);
+});
+
 it('cannot access route without base auth', function () {
-    $repo = Repository::factory()->create();
-    get("/repository/enterprise/$repo->name/packages/x86_64/base/Packages")
+    get('/repository/enterprise/nethsecurity/8.9.0/packages/x86_64/base/packages.adb')
         ->assertUnauthorized()
         ->assertHeader('WWW-Authenticate', 'Basic');
-    get("/repository/community/$repo->name/packages/x86_64/base/Packages")
+    get('/repository/community/nethsecurity/8.9.0/packages/x86_64/base/packages.adb')
         ->assertUnauthorized()
         ->assertHeader('WWW-Authenticate', 'Basic');
 });
@@ -27,37 +34,47 @@ describe('valid licence provided', function () {
         });
     });
 
-    it('downloads file', function () {
-        Storage::fake();
-        $uuid = fake()->uuid();
-        $repo = Repository::factory()->create();
-        $stablePath = $repo->snapshotDir().'/'.now()->toAtomString();
-        Storage::createDirectory($stablePath);
-        $file = UploadedFile::fake()->create('Packages');
-        Storage::putFileAs($stablePath.'/packages/x86_64/base', $file, 'Packages');
-        withBasicAuth($uuid, '')
-            ->get("/repository/community/$repo->name/packages/x86_64/base/Packages")
-            ->assertRedirect();
+    it('hands a mirrored file to nginx', function () {
+        $snapshot = Snapshot::factory()->create(['repository' => 'nethsecurity']);
+        Storage::fake('snapshots')->put("$snapshot->path/8.9.0/packages/x86_64/base/packages.adb", 'index');
+
+        withBasicAuth(fake()->uuid(), '')
+            ->get('/repository/community/nethsecurity/8.9.0/packages/x86_64/base/packages.adb')
+            ->assertOk()
+            ->assertHeader('X-Accel-Redirect', "/_snapshots/$snapshot->path/8.9.0/packages/x86_64/base/packages.adb")
+            ->assertHeader('Content-Type', '');
     });
 
     it('does not start a session on download', function () {
-        Storage::fake();
-        $repo = Repository::factory()->create();
-        $stablePath = $repo->snapshotDir().'/'.now()->toAtomString();
-        Storage::putFileAs($stablePath.'/packages/x86_64/base', UploadedFile::fake()->create('Packages'), 'Packages');
+        $snapshot = Snapshot::factory()->create(['repository' => 'nethsecurity']);
+        Storage::fake('snapshots')->put("$snapshot->path/8.9.0/packages/x86_64/base/packages.adb", 'index');
+
         withBasicAuth(fake()->uuid(), '')
-            ->get("/repository/enterprise/$repo->name/packages/x86_64/base/Packages")
-            ->assertRedirect()
+            ->get('/repository/enterprise/nethsecurity/8.9.0/packages/x86_64/base/packages.adb')
+            ->assertOk()
             ->assertCookieMissing(config('session.cookie'));
     });
 
-    it('returns not found from the storage if file missing', function () {
-        $uuid = fake()->uuid();
-        $repo = Repository::factory()->create();
-        $response = withBasicAuth($uuid, '')
-            ->get("/repository/enterprise/$repo->name/packages/x86_64/base/Packages")
-            ->assertRedirect();
-        get($response->headers->get('Location'))
+    it('redirects to the upstream copy of a file that is not mirrored', function () {
+        Snapshot::factory()->create(['repository' => 'nethsecurity']);
+        Storage::fake('snapshots');
+
+        withBasicAuth(fake()->uuid(), '')
+            ->get('/repository/enterprise/nethsecurity/8.7.0/packages/x86_64/base/packages.adb')
+            ->assertRedirect('https://updates.example.com/stable/8.7.0/packages/x86_64/base/packages.adb');
+    });
+
+    it('redirects to the upstream copy when no snapshot was pulled yet', function () {
+        Storage::fake('snapshots');
+
+        withBasicAuth(fake()->uuid(), '')
+            ->get('/repository/enterprise/nethsecurity/latest_release')
+            ->assertRedirect('https://updates.example.com/stable/latest_release');
+    });
+
+    it('returns 404 for a repository that is not configured', function () {
+        withBasicAuth(fake()->uuid(), '')
+            ->get('/repository/enterprise/missing/latest_release')
             ->assertNotFound();
     });
 });
@@ -68,11 +85,10 @@ it('unauthorized if licence check fails', function () {
             ->andReturnFalse();
     });
     $uuid = fake()->uuid();
-    $repo = Repository::factory()->create();
     withBasicAuth($uuid, '')
-        ->get("/repository/community/$repo->name/packages/x86_64/base/Packages")
+        ->get('/repository/community/nethsecurity/8.9.0/packages/x86_64/base/packages.adb')
         ->assertUnauthorized();
     withBasicAuth($uuid, '')
-        ->get("/repository/enterprise/$repo->name/packages/x86_64/base/Packages")
+        ->get('/repository/enterprise/nethsecurity/8.9.0/packages/x86_64/base/packages.adb')
         ->assertUnauthorized();
 });

@@ -108,7 +108,7 @@ class PullRepository implements ShouldBeUnique, ShouldQueue
             }
         }
 
-        $snapshot->update(['state' => SnapshotState::READY]);
+        $snapshot->markReady();
         Log::info("Snapshot $snapshot->path ready.");
     }
 }

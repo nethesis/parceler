@@ -7,29 +7,27 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Repository;
-use Illuminate\Http\Request;
+use App\Models\Snapshot;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 
 class RepositoryController extends Controller
 {
     /**
-     * Handle the incoming request.
+     * Hands the file of the current snapshot to nginx, or redirects to the upstream copy when it isn't mirrored.
      */
-    public function __invoke(Request $request, Repository $repository, string $path)
+    public function __invoke(string $repository, string $path): Response|RedirectResponse
     {
-        $fileToDownload = $repository->getStablePath().'/'.$path;
+        $prefix = config("repositories.repositories.$repository.upstream_prefix");
+        abort_if(is_null($prefix), 404);
 
-        // When using the local driver, we can just return the file
-        if (! Storage::providesTemporaryUrls()) {
-            if (Storage::fileMissing($fileToDownload)) {
-                abort(404);
-            }
-
-            return Storage::download($fileToDownload);
+        $snapshot = Snapshot::currentPath($repository);
+        if (! is_null($snapshot) && Storage::disk('snapshots')->exists("$snapshot/$path")) {
+            // empty Content-Type lets nginx pick the file's own type
+            return response('', headers: ['X-Accel-Redirect' => "/_snapshots/$snapshot/$path", 'Content-Type' => '']);
         }
 
-        // This offloads the download directly to the client, a missing file gets its 404 from the storage
-        return redirect(Storage::temporaryUrl($fileToDownload, now()->addMinute()));
+        return redirect(Storage::disk('upstream')->url("$prefix/$path"));
     }
 }

@@ -29,6 +29,9 @@ if [ "$1" = "php-fpm" ]; then
     if [ "$(id -u)" = '0' ]; then
         chown -R www-data:www-data storage
     fi
+    # nginx reaches the snapshots inside through php's group
+    mkdir -p storage/app/private
+    chmod g+x storage/app/private
     wait_for_redis
     exec "$@"
 elif [ "$1" = "scheduler" ]; then

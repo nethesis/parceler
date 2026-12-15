@@ -46,6 +46,12 @@ server {
         try_files $uri $uri/ /index.php?$query_string;
     }
 
+    # Snapshot files, reachable only through X-Accel-Redirect from RepositoryController.
+    location /_snapshots/ {
+        internal;
+        alias /var/www/html/storage/app/private/snapshots/;
+    }
+
     location = /favicon.ico { access_log off; log_not_found off; }
     location = /robots.txt  { access_log off; log_not_found off; }
 
