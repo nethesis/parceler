@@ -3,20 +3,21 @@
 Repo management for Nethsecurity installations.
 
 Something went wrong with some packages? Go straight to
-the [faulty packages section](#list-of-behaviors-when-faulty-packages-get-accidentally-distributed). :rocket:
+the [broken release section](#when-a-release-breaks-something). :rocket:
 
 ## Application Structure
 
 The application is structured as follows:
 
-- `nginx`: Nginx frontend that handles the http requests and proxies them to the php application.
+- `nginx`: Nginx frontend that handles the http requests, proxies them to the php application and serves the snapshot
+  files.
 - `php`: Main application that handles the logic and dispatches the jobs.
 - `scheduler`: Scheduler that handles cron jobs for the php application.
 - `worker`: Worker that handles the jobs dispatched by the php application.
 - `redis`: Redis instance for cache.
 
-The storage can be configured to use different disks, however, a local shared storage is mandatory due to the `sqlite`
-database that `php`, `scheduler` and `worker` containers share.
+Snapshots are stored in `storage/app/private/snapshots`, a local shared storage is mandatory: `php`, `scheduler` and
+`worker` share the `sqlite` database, and `nginx` reads the snapshot files.
 
 ## Renovate Configuration
 
@@ -24,35 +25,35 @@ Renovate is configured to run and auto-merge minor release of the software in th
 
 ## Application Behavior
 
+Repositories are mirrored from the public bucket the packages are published to. A pull lists the bucket, and only when
+something changed it creates a new local snapshot, copying the unchanged files from the previous one. Every new snapshot
+starts a release, which reaches the machines gradually (see [Releases](#releases)).
+
 Base file request:
 
 ```mermaid
 sequenceDiagram
-    client ->> nginx/php: Request file
-    nginx/php ->>database: Get repository
-    database ->> nginx/php: 
-    opt repository not found
-        nginx/php ->> client: 404 Not Found
+    client ->> nginx: Request file
+    opt no credentials
+        nginx ->> client: 401 Unauthorized
     end
-    nginx/php ->> redis: Check cache
-    redis ->> nginx/php: 
+    nginx ->> php: Request file
+    php ->> redis: Check authorization cache
     alt cache miss
-        nginx/php ->> my: Ask for authorization
-        my ->> nginx/php: 
-        nginx/php ->> redis: Save authorization status
+        php ->> my: Ask for authorization
+        my ->> php: 
+        php ->> redis: Save authorization status
     end
     opt not authorized
-        nginx/php ->> client: 403 Forbidden
+        php ->> client: 401 Unauthorized
     end
-    nginx/php ->> filesystem: Check if file exists
-    alt file does not exists
-        nginx/php ->> client: 404 Not Found
-    else filesystem supports temporary links
-        nginx/php ->> client: Redirect to filesystem link 
-        client ->> filesystem: Request file
-    else manual download
-        filesystem ->> nginx/php: 
-        nginx/php ->> client: Download file
+    php ->> redis: Get the release chain of the repository
+    php ->> php: Pick the snapshot for the machine ticket
+    alt file in the snapshot
+        php ->> nginx: X-Accel-Redirect
+        nginx ->> client: File
+    else file not mirrored
+        php ->> client: Redirect to the public CDN
     end
 ```
 
@@ -90,28 +91,15 @@ told so.
 However, there are a few that you might want to change:
 
 - `APP_TIMEZONE`: The timezone to use for the app. Even if the container inherits the host's timezone, it's recommended
-  to set this value to avoid any issues.
-- `FILESYSTEM_DISK`: Disk to use for I/O ops (cloning repositories and snapshots), defaults to `local` (storage/app
-  directory). If you want to use a different disk, you need to set the corresponding values for the disk you want to
-  use.
-
-  For example, you can directly connect to a DO Space by filling up the AWS_* values with the corresponding values from
-  the DO Space.
-
-  ```env
-    FILESYSTEM_DISK=s3
-    AWS_ACCESS_KEY_ID=your_access_key
-    AWS_SECRET_ACCESS_KEY=your_secret_key
-    AWS_DEFAULT_REGION=region of the bucket
-    AWS_BUCKET=name of the bucket
-    AWS_ENDPOINT=https://<region of the bucket>.digitaloceanspaces.com
-  ```
-
-  Additional docs can be found in [Laravel Documentation](https://laravel.com/docs/11.x/filesystem).
+  to set this value to avoid any issues. Releases step forward at 02:00 of this timezone.
 - `UID`: The user ID for the development environment, set this before running any other command, if this value changes
   you will need to run the command under [Build images](#build-images) again.
 - `GID`: The group ID for the development environment, set this before running any other command, if this value changes
-  you will need to run the command under [Build images](#build-images) again.
+  you will need to run the command under [Build images](#build-images) again. `nginx` joins this group to read the
+  snapshots.
+
+The public bucket defaults to the NethSecurity one, it can be changed with `UPSTREAM_BUCKET`, `UPSTREAM_ENDPOINT`,
+`UPSTREAM_REGION` and `UPSTREAM_URL` (the public address files not mirrored are redirected to).
 
 ### Build images
 
@@ -187,9 +175,6 @@ While most values are self-explanatory, there are a few that you need to manuall
   using `php artisan key:generate --show`.
 - `APP_URL`: The full URL where the application is reached from, while most of the functionalities will work with a
   wrong value, the url generation is based off this value.
-- `FILESYSTEM_DISK`: Disk to use during production, works same as development, more info in the development setup.
-- `REPOSITORY_RELEASE_TOKEN`: Token used to trigger from remote a clean release, you can set this to a random
-  value, it's used to avoid unwanted requests.
 
 ### Container Configuration
 
@@ -201,6 +186,9 @@ container-specific configuration:
 - `FPM_HOST`: The host where the php-fpm service is running
 - `FPM_PORT`: The port where the php-fpm service is running
 
+`nginx` also needs the storage volume mounted read-only on `/var/www/html/storage`, and its image built with the `GID`
+of the php `www-data` group (`82`, the default), to serve the snapshots.
+
 `worker` and `scheduler` need the variables to wait for the `php` container to be ready (and hence prepped the
 environment):
 
@@ -209,20 +197,14 @@ environment):
 
 ### Persistent data
 
-There's a sqlite database being stored in the `/var/www/html/storage` (for `php`, `worker` and `scheduler` containers)
-directory when running the service, you need to make sure that this directory is persistent across restarts,
-otherwise you will lose reference to endpoints and snapshots (or files, if you're using the local disk).
+The sqlite database and the snapshots are stored in `/var/www/html/storage` (for `php`, `worker` and `scheduler`
+containers), you need to make sure that this directory is persistent across restarts. Plan for about four full copies
+of a repository during a rollout.
 
 ### First deploy
 
 An example of a deployment can be found under the `deploy` directory, you can use the `deploy/docker-compose.yml` file
 to deploy the full stack. And replicate the same structure in your server.
-
-### Additional Configuration
-
-If you're using `rclone` to sync the repositories, you can add the configuration file to the container by adding
-additional environment variables, documentation can be
-found [in the documentation](https://rclone.org/docs/#config-file).
 
 ## Usage
 
@@ -247,159 +229,83 @@ Additional configuration can be provided to the application, such as automatic r
 access. Additional configuration can be found
 in [documentation](https://laravel.com/docs/11.x/configuration#maintenance-mode).
 
-### Adding a repository
+### Repositories
 
-To add a repository, you need to enter to the `php` container and run the following command:
+Repositories are configured in `config/repositories.php`, the key is the name used in the download URL
+`repository/{community|enterprise}/{repository}/{path}`:
 
-```bash
-php artisan repository:create
-```
+- `upstream_prefix`: directory of the repository in the public bucket, e.g. `stable`.
+- `keep_versions`: how many of the highest semver directories are mirrored, the files at the root (such as
+  `latest_release`) are always mirrored. Anything else is redirected to the public CDN.
+- `exclude_versions`: directories that are never mirrored, even if they're semver.
+- `rollout.steps`: percentage of machines that get a new release on each rollout night, the last one must be `100`.
+- `rollout.nights`: weekdays a release steps forward, at 02:00.
 
-The command will guide you through the process of adding a repository; here are the fields that will be asked:
+### Pulling
 
-- `name`: name of the repository will be used to identify the repository under the
-  path `repositories/{community|enterprise}/{repository_name}`,
-- `command`: the command the worker will run to sync the repository it can be anything available in the container.
-  Save the content of the repository under the path `source/{repository_name}` in the disk you're using.
-  (e.g. if you're using the local disk, save the content of the repository
-  under `storage/app/source/{repository_name}`). `rclone` binary is available in the container, to add a configuration
-  file follow the [Additional Configuration](#additional-configuration) section.
-- `source_folder`: if repository files are stored in a subfolder, you can specify it here, otherwise leave it empty.
-- `delay`: how many days the upstream files are delayed.
-
-Once the repository is added, a sync job will be created and the worker will start syncing the repository.
-
-### List repositories
-
-To list all the repositories, you can use the `php artisan repository:list` command.
+Repositories are pulled every day at midnight. To pull a repository now:
 
 ```bash
-php artisan repository:list
+php artisan repository:pull {repository}
 ```
 
-### Repo Sync
+A pull that finds nothing changed in the bucket does nothing. A pull already queued or running for the same repository
+makes another request a no-op, a failed pull is retried 3 times.
 
-Repository syncs are dispatched by the scheduler daily. If you want to manually sync a repository, you can use the
-`php artisan repository:sync {repository_name}` command.
+### Releases
+
+Every machine gets a ticket from 0 to 99 for each release, picked from its system id. A machine gets the new snapshot
+when its ticket is below the release percentage, otherwise it keeps the previous one. A new release starts at 0% and
+moves to the next step on each rollout night, reaching every machine at 100%. A new snapshot coming during a rollout
+stops it where it is and starts a new release: the machines that already got the stopped one keep it.
+
+The very first release of a repository reaches every machine at once.
+
+To see where each repository is:
 
 ```bash
-php artisan repository:sync {repository_name}
+php artisan release:status
 ```
 
-### Freezing repositories
-
-Freezing a repository will prevent the system to use the normal defer release using the snapshots. This won't halt
-syncs, so you can freeze the repository to avoid a faulty package, you then unfreeze it to skip faulty packages.
-To freeze a repository, you can use the `php artisan repository:freeze {repository_name}` command.
+To stop a release from moving forward, and let it move again:
 
 ```bash
-php artisan repository:freeze {repository_name}
+php artisan release:hold {repository}
+php artisan release:resume {repository}
 ```
 
-Advanced usage can be achieved by providing a custom path like so:
+To move a release forward without waiting for the nights, to the given percentage or to every machine:
 
 ```bash
-php artisan repository:freeze {repository_name} {path}
+php artisan release:push {repository} {percentage=100}
 ```
 
-Please remember:
-
-- The path is relative to the storage disk.
-- The path won't be validated, so make sure it's correct.
-
-### Unfreezing repositories
-
-To unfreeze a repository, you can use the `php artisan repository:unfreeze {repository_name}` command.
+To give a machine the same ticket on every release, `0` to get releases first, `99` to get them last, or to clear it:
 
 ```bash
-php artisan repository:unfreeze {repository_name}
+php artisan release:ticket {system_id} {ticket}
+php artisan release:ticket {system_id}
 ```
 
-### Force release of snapshots
+Snapshots no release can serve anymore are deleted after each pull and each night step, keeping one complete release
+more for rollbacks.
 
-The system will automatically use the oldest snapshot available inside the `delay` timer given for each repo. However,
-if you need to push forward the release of some packages you can just delete the older snapshots through the filesystem
-used. The system will automatically adapt to the new oldest snapshot available.
+### When a release breaks something
 
-### Listing files in a repository
+- **The release is still rolling out**:
+  [Hold it](#releases) to stop more machines from getting it, then publish the fix in the bucket: the next pull stops
+  the broken release and starts a new one. To pick the fix sooner, [pull the repository](#pulling) by hand.
 
-Since there's a possibility to have a remote disk as a repo, the following command will list the files in the directory
-that is currently being served. The output is `grep` friendly.
+- **The release must not reach anyone else, including those who got it**:
+  Roll it back, every machine gets the previous release again:
 
-```bash
-php artisan repository:files {repository_name}
-```
-
-You can specify the path to list the files in a specific directory.
-
-```bash
-php artisan repository:files {repository_name} {path}
-```
-
-This is useful when looking for a specific package that is causing issues like this:
-
-```bash
-php artisan repository:files {repository_name} . | grep {package_name}
-```
-
-Using `.` as path everything on the storage will be listed, allowing to find for each snapshot the package that has been
-released. Remember that `source/{repository_name}` folder is always the latest sync, while `snapshots/{repository_name}`
-are the daily syncs.
-
-### List repository snapshots
-
-To list all the snapshots of a repository, you can use the `php artisan snapshot:list {repository_name}` command, you'll
-be provided the folder that are snapshotted and which one is currently being served.
-
-```bash
-php artisan repository:snapshots {repository_name}
-```
-
-### Fresh release
-
-A Fresh Release is a process that wipes all the snapshots of a repository and then creates one with the latest sync.
-This is useful when you want to release a new version of a repository, or when you want to force the release of a
-specific set of packages.
-
-To trigger a fresh release, this can be done by both of the following:
-- CLI
-
-```bash
-php artisan repository:release {repository_name}
-```
-
-- CURL
-
-Additional authentication must be provided, the token is set in the `.env` file under the `REPOSITORY_RELEASE_TOKEN`.
-
-```bash
-curl -X POST -H Accept:application/json -H Authorization:Bearer <token> <url>/repository/<repository_name>/release
-```
-
-## List of behaviors when faulty packages get accidentally distributed
-
-The following list is a guide on how to handle the distribution of faulty packages, to find which of the snapshots has a
-faulty package go to the [list repository files](#listing-files-in-a-repository) section.
-
-- **Community repository has a faulty package**:
-  Try to fix the issue before the daily sync happens, otherwise follow through in the next steps.
-
-- **Faulty package is in the snapshot `X`**:
-  You can safely delete the faulty snapshot, Parceler will use the oldest snapshot available inside the `delay`
-  timer given for each repo.
-
-- **Faulty package is in snapshot `X`, but community has a fix**:
-  You can manually [sync the repository](#repo-sync) to get the latest snapshot (if you don't have it already),
-  then delete all the snapshots with the faulty package, Parceler will have the same behaviour as in the previous
-  step.
-
-- **Faulty package is in snapshot `X`, with no fix available**:
-  You can [freeze the repository](#freezing-repositories) to avoid the faulty package, then when a fix is
-  eventually released you can [unfreeze the repository](#unfreezing-repositories) to skip the faulty package.
+  ```bash
+  php artisan release:rollback {repository}
+  ```
 
 ## FAQ
 
-### How do I know when the latest sync happened?
+### How do I know when the latest pull happened?
 
-You can check the timestamp of the latest snapshot for each repository, otherwise you can check the `worker` container
-logs.
+`release:status` shows the snapshot being released, its name is the time of the pull. The `worker` container logs show
+every pull, including the ones that found nothing changed.

@@ -1,5 +1,5 @@
 ARG PHP_EXTENSIONS="pcntl redis opentelemetry protobuf"
-ARG ADDITIONAL_PACKAGES="bash rclone sqlite"
+ARG ADDITIONAL_PACKAGES="bash sqlite"
 
 FROM php:8.5.13-fpm-alpine AS base
 WORKDIR /var/www/html

@@ -26,20 +26,4 @@ return [
             ],
         ],
     ],
-
-    /*
-     * This directory will contain to the repositories that are synced.
-     * Subdirectories are expected to be named after the repository.
-     */
-    'source_folder' => env('REPOSITORY_SOURCE_FOLDER', 'source'),
-
-    /*
-     * This directory contains the snapshots of synced repositories.
-     */
-    'snapshots' => env('REPOSITORY_BASE_FOLDER', 'snapshots'),
-
-    /*
-     * Fresh release authentication token
-     */
-    'release_token' => env('REPOSITORY_RELEASE_TOKEN'),
 ];
