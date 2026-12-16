@@ -1,8 +1,6 @@
 <?php
 
-use App\Jobs\PruneSnapshots;
 use App\Jobs\PullRepository;
-use App\Models\Release;
 use App\Models\Snapshot;
 use App\SnapshotState;
 use Illuminate\Support\Facades\Queue;
@@ -72,42 +70,41 @@ it('creates a new snapshot reusing the local copy of unchanged files', function 
         ->and($local->get("$latest->path/8.9.0/packages/ns-api.apk"))->toBe('local copy');
 });
 
-it('releases the new snapshot', function () {
-    $upstream = Storage::fake('upstream');
-    Storage::fake('snapshots');
-    $upstream->put('stable/8.9.0/packages/packages.adb', 'index');
-
-    PullRepository::dispatchSync('nethsecurity');
-
-    expect(Release::current('nethsecurity')->first()->snapshot_id)->toBe(Snapshot::sole()->id);
-});
-
-it('prunes old snapshots after releasing a new one', function () {
-    Queue::fake([PruneSnapshots::class]);
-    $upstream = Storage::fake('upstream');
-    Storage::fake('snapshots');
-    $upstream->put('stable/8.9.0/packages/packages.adb', 'index');
-
-    PullRepository::dispatchSync('nethsecurity');
-
-    Queue::assertPushed(fn (PruneSnapshots $job): bool => $job->repository === 'nethsecurity');
-});
-
-it('deletes a snapshot left unfinished by a failed attempt and pulls again', function () {
+it('retries on its own snapshot, leaving the unfinished ones of other pulls alone', function () {
     $upstream = Storage::fake('upstream');
     $local = Storage::fake('snapshots');
     $upstream->put('stable/8.9.0/packages/packages.adb', 'index');
+    $job = new PullRepository('nethsecurity');
+    $own = Snapshot::factory()->pulling()->create([
+        'repository' => 'nethsecurity',
+        'started_at' => $job->startedAt,
+    ]);
+    $local->put("$own->path/8.9.0/packages/packages.adb", 'partial');
+    $other = Snapshot::factory()->pulling()->create([
+        'repository' => 'nethsecurity',
+        'started_at' => $job->startedAt->subDay(),
+    ]);
+
+    $job->handle();
+
+    $ready = Snapshot::where('path', $own->path)->sole();
+    expect($ready->state)->toBe(SnapshotState::READY)
+        ->and($local->get("$ready->path/8.9.0/packages/packages.adb"))->toBe('index')
+        ->and($other->fresh())->not->toBeNull();
+});
+
+it('deletes its own unfinished snapshot when it fails', function () {
+    $local = Storage::fake('snapshots');
+    $job = new PullRepository('nethsecurity');
     $unfinished = Snapshot::factory()->pulling()->create([
         'repository' => 'nethsecurity',
-        'manifest' => ['8.9.0/packages/packages.adb' => ['size' => 5, 'etag' => null]],
+        'started_at' => $job->startedAt,
     ]);
     $local->put("$unfinished->path/8.9.0/packages/packages.adb", 'partial');
 
-    PullRepository::dispatchSync('nethsecurity');
+    $job->failed(null);
 
-    $ready = Snapshot::sole();
-    expect($ready->state)->toBe(SnapshotState::READY)
-        ->and($local->get("$ready->path/8.9.0/packages/packages.adb"))->toBe('index')
+    expect($unfinished->fresh())->toBeNull()
         ->and($local->exists($unfinished->path))->toBeFalse();
 });
 

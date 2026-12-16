@@ -14,10 +14,12 @@ return new class extends Migration
         Schema::create('snapshots', function (Blueprint $table) {
             $table->id();
             $table->string('repository');
+            $table->dateTime('started_at');
             $table->string('path')->unique();
             $table->string('state');
             $table->json('manifest');
             $table->timestamps();
+            $table->unique(['repository', 'started_at']);
             $table->index(['repository', 'state']);
         });
     }

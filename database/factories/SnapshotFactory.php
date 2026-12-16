@@ -18,11 +18,10 @@ class SnapshotFactory extends Factory
      */
     public function definition(): array
     {
-        $repository = fake()->unique()->word();
-
         return [
-            'repository' => $repository,
-            'path' => "$repository/".fake()->unique()->numerify('##############'),
+            'repository' => fake()->unique()->word(),
+            'started_at' => fake()->unique()->dateTime(),
+            'path' => fn (array $attributes): string => $attributes['repository'].'/'.$attributes['started_at']->format('YmdHis'),
             'state' => SnapshotState::READY,
             'manifest' => [],
         ];

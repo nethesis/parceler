@@ -7,9 +7,9 @@
 
 namespace App\Jobs;
 
-use App\Models\Release;
 use App\Models\Snapshot;
 use App\SnapshotState;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use League\Flysystem\FileAttributes;
 use League\Flysystem\StorageAttributes;
+use Throwable;
 
 #[Timeout(3600)]
 #[Tries(3)]
@@ -29,9 +30,17 @@ class PullRepository implements ShouldBeUnique, ShouldQueue
     use Queueable;
 
     /**
+     * Set at dispatch, so every attempt works on the same snapshot.
+     */
+    public readonly CarbonImmutable $startedAt;
+
+    /**
      * Mirror a configured repository from the upstream disk, creating a snapshot only when upstream changed.
      */
-    public function __construct(public readonly string $repository) {}
+    public function __construct(public readonly string $repository)
+    {
+        $this->startedAt = now()->toImmutable()->startOfSecond();
+    }
 
     /**
      * Get the unique ID for the job.
@@ -51,13 +60,7 @@ class PullRepository implements ShouldBeUnique, ShouldQueue
         $upstream = Storage::disk('upstream');
         $local = Storage::disk('snapshots');
 
-        // left behind by a failed attempt
-        Snapshot::where('repository', $this->repository)
-            ->where('state', SnapshotState::PULLING)
-            ->each(function (Snapshot $unfinished) use ($local): void {
-                $local->deleteDirectory($unfinished->path);
-                $unfinished->delete();
-            });
+        $this->deleteUnfinishedSnapshot();
 
         $versions = collect($upstream->directories($prefix))
             ->map(fn (string $directory): string => basename($directory))
@@ -96,7 +99,8 @@ class PullRepository implements ShouldBeUnique, ShouldQueue
 
         $snapshot = Snapshot::create([
             'repository' => $this->repository,
-            'path' => "$this->repository/".now()->format('YmdHis'),
+            'started_at' => $this->startedAt,
+            'path' => $this->snapshotPath(),
             'state' => SnapshotState::PULLING,
             'manifest' => $manifest,
         ]);
@@ -110,8 +114,34 @@ class PullRepository implements ShouldBeUnique, ShouldQueue
         }
 
         $snapshot->update(['state' => SnapshotState::READY]);
-        Release::start($snapshot);
-        PruneSnapshots::dispatch($this->repository);
         Log::info("Snapshot $snapshot->path ready.");
+    }
+
+    /**
+     * Handle a job failure.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        $this->deleteUnfinishedSnapshot();
+    }
+
+    private function snapshotPath(): string
+    {
+        return "$this->repository/{$this->startedAt->format('YmdHis')}";
+    }
+
+    /**
+     * Deletes the snapshot a previous attempt of this job left half pulled.
+     */
+    private function deleteUnfinishedSnapshot(): void
+    {
+        $unfinished = Snapshot::where('path', $this->snapshotPath())
+            ->where('state', SnapshotState::PULLING)
+            ->first();
+        if (is_null($unfinished)) {
+            return;
+        }
+        Storage::disk('snapshots')->deleteDirectory($unfinished->path);
+        $unfinished->delete();
     }
 }
