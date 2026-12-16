@@ -9,8 +9,11 @@ namespace App\Models;
 
 use App\SnapshotState;
 use Database\Factories\SnapshotFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A local mirror of an upstream repository directory.
@@ -40,5 +43,30 @@ class Snapshot extends Model
             'state' => SnapshotState::class,
             'manifest' => 'array',
         ];
+    }
+
+    /**
+     * @return HasMany<Release, $this>
+     */
+    public function releases(): HasMany
+    {
+        return $this->hasMany(Release::class);
+    }
+
+    /**
+     * The snapshots of the repository no download can get: older than the last complete one, or left without a release.
+     */
+    #[Scope]
+    protected function unreachable(Builder $query, string $repository): void
+    {
+        $complete = Release::query()->complete($repository)->first();
+        // the newest gets its release right after being pulled, and the next pull compares against it
+        $newest = self::where('repository', $repository)->where('state', SnapshotState::READY)->max('id');
+
+        $query->where('repository', $repository)
+            ->where('id', '!=', $newest)
+            ->where(fn (Builder $query) => $query
+                ->where('id', '<', $complete?->snapshot_id ?? 0)
+                ->orWhereDoesntHave('releases'));
     }
 }
