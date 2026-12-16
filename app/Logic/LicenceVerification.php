@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
+use function Illuminate\Support\defer;
+
 class LicenceVerification
 {
     public function __construct(public readonly string $enterpriseEndpoint, public readonly string $communityEntrypoint) {}
@@ -55,28 +57,61 @@ class LicenceVerification
 
     public function enterpriseCheck(string $systemId, string $secret): bool
     {
-        if ($this->isCached('enterprise', $systemId, $secret)) {
+        $cached = $this->cached('enterprise', $systemId, $secret);
+        if (! is_null($cached)) {
             Log::debug('Cache hit');
-        } else {
-            Log::debug('Cache miss, sending request');
-            try {
-                $response = Http::withHeader('Authorization', 'Basic '.base64_encode($systemId.':'.$secret))
-                    ->get($this->enterpriseEndpoint)
-                    ->throw();
-                Log::debug('Caching the request, code received is: '.$response->status());
-                $this->cache('enterprise', $systemId, $secret, now()->addDays(2));
-            } catch (ConnectionException $e) {
-                Log::error('Connection error: '.$e->getMessage());
-
-                return false;
-            } catch (RequestException $e) {
-                Log::warning("My subscription error for $systemId, error code returned: ".$e->response->status());
-
-                return false;
+            // verified over a day ago: answer now, ask My again once the response is sent, one request per machine
+            if ($cached['checked_at'] < now()->subDay()->getTimestamp() && Cache::add("licence-recheck-enterprise-$systemId", true, 600)) {
+                defer(fn () => $this->recheckEnterprise($systemId, $secret));
             }
+
+            return true;
+        }
+
+        Log::debug('Cache miss, sending request');
+        try {
+            $this->askEnterprise($systemId, $secret);
+        } catch (ConnectionException $e) {
+            Log::error('Connection error: '.$e->getMessage());
+
+            return false;
+        } catch (RequestException $e) {
+            Log::warning("My subscription error for $systemId, error code returned: ".$e->response->status());
+
+            return false;
         }
 
         return true;
+    }
+
+    /**
+     * Asks My about the machine, caching the answer when valid.
+     *
+     * @throws ConnectionException
+     * @throws RequestException
+     */
+    private function askEnterprise(string $systemId, string $secret): void
+    {
+        Http::withHeader('Authorization', 'Basic '.base64_encode($systemId.':'.$secret))
+            ->get($this->enterpriseEndpoint)
+            ->throw();
+        // spread over a day, so the machines verified in the same burst don't expire together
+        $this->cache('enterprise', $systemId, $secret, now()->addDays(2)->addSeconds(random_int(0, 86400)));
+    }
+
+    private function recheckEnterprise(string $systemId, string $secret): void
+    {
+        try {
+            $this->askEnterprise($systemId, $secret);
+        } catch (ConnectionException $e) {
+            Log::error('Connection error: '.$e->getMessage());
+        } catch (RequestException $e) {
+            // only My refusing the machine revokes it, its own failures keep the previous check
+            if ($e->response->clientError()) {
+                Cache::forget("licence-enterprise-$systemId");
+            }
+            Log::warning("My subscription error for $systemId, error code returned: ".$e->response->status());
+        }
     }
 
     /**
@@ -84,13 +119,26 @@ class LicenceVerification
      */
     private function isCached(string $edition, string $systemId, string $secret): bool
     {
-        $hash = Cache::get("licence-$edition-$systemId");
+        return ! is_null($this->cached($edition, $systemId, $secret));
+    }
 
-        return is_string($hash) && hash_equals($hash, hash('sha256', $secret));
+    /**
+     * The cached check of the machine for the edition, null when it wasn't verified with this secret.
+     *
+     * @return array{hash: string, checked_at: int}|null
+     */
+    private function cached(string $edition, string $systemId, string $secret): ?array
+    {
+        $cached = Cache::get("licence-$edition-$systemId");
+        if (! is_array($cached) || ! hash_equals($cached['hash'], hash('sha256', $secret))) {
+            return null;
+        }
+
+        return $cached;
     }
 
     private function cache(string $edition, string $systemId, string $secret, DateTimeInterface $until): void
     {
-        Cache::put("licence-$edition-$systemId", hash('sha256', $secret), $until);
+        Cache::put("licence-$edition-$systemId", ['hash' => hash('sha256', $secret), 'checked_at' => now()->getTimestamp()], $until);
     }
 }

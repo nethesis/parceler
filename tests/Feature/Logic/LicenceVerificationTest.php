@@ -33,6 +33,40 @@ describe('enterprise licence verification', function () {
         Http::assertSentCount(2);
     });
 
+    it('answers from the cache and asks My again after the response once a day passed', function () {
+        $this->withoutDefer();
+        Http::fake(['http://127.0.0.1/enterprise' => Http::response()]);
+        $this->licenceVerification->enterpriseCheck($this->systemId, $this->secret);
+        travel(25)->hours();
+
+        expect($this->licenceVerification->enterpriseCheck($this->systemId, $this->secret))->toBeTrue()
+            ->and($this->licenceVerification->enterpriseCheck($this->systemId, $this->secret))->toBeTrue();
+
+        Http::assertSentCount(2);
+    });
+
+    it('forgets the machine when My refuses it in the background', function () {
+        $this->withoutDefer();
+        Http::fake(['http://127.0.0.1/enterprise' => Http::sequence()->push()->push([], 401)->push([], 401)]);
+        $this->licenceVerification->enterpriseCheck($this->systemId, $this->secret);
+        travel(25)->hours();
+
+        expect($this->licenceVerification->enterpriseCheck($this->systemId, $this->secret))->toBeTrue()
+            ->and($this->licenceVerification->enterpriseCheck($this->systemId, $this->secret))->toBeFalse();
+    });
+
+    it('keeps the machine when My fails in the background', function () {
+        $this->withoutDefer();
+        Http::fake(['http://127.0.0.1/enterprise' => Http::sequence()->push()->push([], 500)]);
+        $this->licenceVerification->enterpriseCheck($this->systemId, $this->secret);
+        travel(25)->hours();
+
+        expect($this->licenceVerification->enterpriseCheck($this->systemId, $this->secret))->toBeTrue()
+            ->and($this->licenceVerification->enterpriseCheck($this->systemId, $this->secret))->toBeTrue();
+
+        Http::assertSentCount(2);
+    });
+
     it('does not accept a machine verified only as community', function () {
         Http::fake([
             'http://127.0.0.1/community' => Http::response(['subscription' => ['valid_until' => now()->addDay()->toISOString()]]),
