@@ -13,7 +13,7 @@ return [
     /*
      * Repositories pulled from the upstream disk, keyed by the name used in the download URL.
      * The highest keep_versions semver directories are pulled, skipping the excluded ones.
-     * Each new snapshot rolls out one step per rollout night, at 02:00 of the given weekdays.
+     * A release moves one step per rollout night, at 02:00 of the given weekdays.
      */
     'repositories' => [
         'nethsecurity' => [

@@ -27,7 +27,7 @@ Renovate is configured to run and auto-merge minor release of the software in th
 
 Repositories are mirrored from the public bucket the packages are published to. A pull lists the bucket, and only when
 something changed it creates a new local snapshot, copying the unchanged files from the previous one. Every new snapshot
-starts a release, which reaches the machines gradually (see [Releases](#releases)).
+becomes a release, which reaches the machines gradually (see [Releases](#releases)).
 
 Base file request:
 
@@ -47,7 +47,7 @@ sequenceDiagram
     opt not authorized
         php ->> client: 401 Unauthorized
     end
-    php ->> redis: Get the release chain of the repository
+    php ->> redis: Get the current release of the repository
     php ->> php: Pick the snapshot for the machine ticket
     alt file in the snapshot
         php ->> nginx: X-Accel-Redirect
@@ -55,7 +55,14 @@ sequenceDiagram
     else file not mirrored
         php ->> client: Redirect to the public CDN
     end
+    opt enterprise authorization older than a day
+        php ->> my: Ask for authorization again, after the response
+        php ->> redis: Save authorization status
+    end
 ```
+
+Enterprise authorizations are cached for 2 to 3 days and asked again in the background once older than a day, so a
+machine that downloads every night never waits for My. Community ones are cached until the subscription ends.
 
 Job dispatch sequence:
 
@@ -91,7 +98,8 @@ told so.
 However, there are a few that you might want to change:
 
 - `APP_TIMEZONE`: The timezone to use for the app. Even if the container inherits the host's timezone, it's recommended
-  to set this value to avoid any issues. Releases step forward at 02:00 of this timezone.
+  to set this value to avoid any issues. Pulls run at midnight, releases step forward at 02:00 and snapshots are pruned
+  at 23:00 of this timezone.
 - `UID`: The user ID for the development environment, set this before running any other command, if this value changes
   you will need to run the command under [Build images](#build-images) again.
 - `GID`: The group ID for the development environment, set this before running any other command, if this value changes
@@ -132,7 +140,7 @@ You can find the app running at `http://localhost:8080`.
 To run any commands inside the development environment, you need to get to the shell using:
 
 ```bash
-docker compose exec app bash
+docker compose exec php bash
 ```
 
 ### Running tests
@@ -159,7 +167,7 @@ image yourself, follow the instructions below.
 docker buildx bake -f docker-bake.hcl production
 ```
 
-You will find the images tagged as `ghcr.io/nethserver/parceler-*:latest`.
+You will find the images tagged as `ghcr.io/nethesis/parceler-*:latest`.
 
 ## Production
 
@@ -199,7 +207,7 @@ environment):
 
 The sqlite database and the snapshots are stored in `/var/www/html/storage` (for `php`, `worker` and `scheduler`
 containers), you need to make sure that this directory is persistent across restarts. Plan for about four full copies
-of a repository during a rollout.
+of a repository during a rollout: the complete, rolling and waiting snapshots, plus the ones waiting to be pruned.
 
 ### First deploy
 
@@ -254,27 +262,35 @@ makes another request a no-op, a failed pull is retried 3 times.
 
 ### Releases
 
-Every machine gets a ticket from 0 to 99 for each release, picked from its system id. A machine gets the new snapshot
-when its ticket is below the release percentage, otherwise it keeps the previous one. A new release starts at 0% and
-moves to the next step on each rollout night, reaching every machine at 100%. A new snapshot coming during a rollout
-stops it where it is and starts a new release: the machines that already got the stopped one keep it.
+A repository has at most three releases being used:
+
+- **complete**: the last release that reached every machine.
+- **rolling**: the release reaching the machines step by step, it can be held.
+- **waiting**: the newest snapshot, waiting for the rolling release to complete.
+
+Every new snapshot becomes the waiting release, a newer one takes its place while it waits. On a rollout night, when
+nothing is rolling or held, the waiting release starts at the first step, then moves one step each rollout night until
+it completes at 100%.
+
+Every machine gets a ticket from 0 to 99 for each release, picked from its system id and the release. A machine gets the
+rolling release when its ticket is below the release percentage, otherwise it gets the complete one.
 
 The very first release of a repository reaches every machine at once.
 
-To see where each repository is:
+To see the complete, rolling and waiting snapshots of each repository:
 
 ```bash
 php artisan release:status
 ```
 
-To stop a release from moving forward, and let it move again:
+To stop the rolling release from moving forward, and let it move again:
 
 ```bash
 php artisan release:hold {repository}
 php artisan release:resume {repository}
 ```
 
-To move a release forward without waiting for the nights, to the given percentage or to every machine:
+To move the rolling release forward without waiting for the nights, to the given percentage or to every machine:
 
 ```bash
 php artisan release:push {repository} {percentage=100}
@@ -287,25 +303,36 @@ php artisan release:ticket {system_id} {ticket}
 php artisan release:ticket {system_id}
 ```
 
-Snapshots no release can serve anymore are deleted after each pull and each night step, keeping one complete release
-more for rollbacks.
+Snapshots older than the complete one, or left without a release, are pruned every night at 23:00: the first night
+they're marked as unreachable, the next one their files are deleted. The newest snapshot is always kept.
 
 ### When a release breaks something
 
-- **The release is still rolling out**:
-  [Hold it](#releases) to stop more machines from getting it, then publish the fix in the bucket: the next pull stops
-  the broken release and starts a new one. To pick the fix sooner, [pull the repository](#pulling) by hand.
+- **The rolling release needs a fix**:
+  [Hold it](#releases) to stop more machines from getting it, then publish the fix in the bucket: the next pull makes it
+  the waiting release. To pick the fix sooner, [pull the repository](#pulling) by hand. Then put the fix on the rolling
+  release, which starts again from the first step, reaching the same machines first:
 
-- **The release must not reach anyone else, including those who got it**:
-  Roll it back, every machine gets the previous release again:
+  ```bash
+  php artisan release:override {repository}
+  ```
+
+  Beware, the override resumes a held release, and the machines above the first step go back to the complete release
+  until the steps reach them again.
+
+- **The rolling release must not reach anyone else, including those who got it**:
+  Roll it back, every machine gets the complete release again. The waiting release, if any, starts on the next rollout
+  night.
 
   ```bash
   php artisan release:rollback {repository}
   ```
 
+A complete release can't be rolled back: publish the fix in the bucket, it rolls out as a new release.
+
 ## FAQ
 
 ### How do I know when the latest pull happened?
 
-`release:status` shows the snapshot being released, its name is the time of the pull. The `worker` container logs show
+`release:status` shows the snapshots being used, their name is the time of the pull. The `worker` container logs show
 every pull, including the ones that found nothing changed.
