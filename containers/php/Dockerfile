@@ -59,6 +59,7 @@ COPY bootstrap bootstrap
 COPY config config
 COPY database database
 COPY public public
+COPY --from=assets /app/public/build public/build
 COPY resources resources
 COPY routes routes
 COPY --chown=www-data:www-data storage storage

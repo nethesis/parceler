@@ -1,4 +1,4 @@
-FROM nginx:1.31.11-alpine AS production
+FROM nginx:1.31.11-alpine AS development
 WORKDIR /var/www/html
 # php's www-data group, to read the snapshots served through X-Accel-Redirect
 ARG GID=82
@@ -11,3 +11,6 @@ ADD --chmod=755 \
 COPY --chmod=777 containers/nginx/90-wait-fpm.sh /docker-entrypoint.d/90-wait-fpm.sh
 COPY public ./public
 HEALTHCHECK CMD curl --fail --silent --output /dev/null http://localhost/status
+
+FROM development AS production
+COPY --from=assets /app/public/build ./public/build

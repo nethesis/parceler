@@ -20,6 +20,7 @@ services:
     pull_policy: never
     build:
       dockerfile: containers/nginx/Dockerfile
+      target: development
       args:
         GID: ${GID:-1000}
     restart: on-failure
