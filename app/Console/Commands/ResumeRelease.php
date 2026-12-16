@@ -28,7 +28,7 @@ class ResumeRelease extends Command
     public function handle(): int
     {
         $repository = $this->argument('repository');
-        $release = Release::current($repository)->first();
+        $release = Release::query()->rolling($repository)->first();
         if ($release?->state !== ReleaseState::HELD) {
             $this->error("Repository '$repository' has no held release.");
 

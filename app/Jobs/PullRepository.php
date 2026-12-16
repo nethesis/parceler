@@ -7,6 +7,7 @@
 
 namespace App\Jobs;
 
+use App\Events\SnapshotReady;
 use App\Models\Snapshot;
 use App\SnapshotState;
 use Carbon\CarbonImmutable;
@@ -115,6 +116,7 @@ class PullRepository implements ShouldBeUnique, ShouldQueue
 
         $snapshot->update(['state' => SnapshotState::READY]);
         Log::info("Snapshot $snapshot->path ready.");
+        SnapshotReady::dispatch($snapshot);
     }
 
     /**

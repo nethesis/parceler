@@ -28,8 +28,8 @@ class PushRelease extends Command
     public function handle(): int
     {
         $repository = $this->argument('repository');
-        $release = Release::current($repository)->first();
-        if (! in_array($release?->state, [ReleaseState::ROLLING, ReleaseState::HELD])) {
+        $release = Release::query()->rolling($repository)->first();
+        if (is_null($release)) {
             $this->error("Repository '$repository' has no rolling or held release.");
 
             return self::FAILURE;

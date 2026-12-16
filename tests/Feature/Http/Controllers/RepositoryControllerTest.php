@@ -49,10 +49,7 @@ describe('valid licence provided', function () {
 
     it('serves the snapshot of the machine ticket', function (int $ticket, string $expected) {
         $complete = Release::factory()->complete()->for(Snapshot::factory()->state(['repository' => 'nethsecurity']))->create();
-        $rolling = Release::factory()->for(Snapshot::factory()->state(['repository' => 'nethsecurity']))->create([
-            'previous_release_id' => $complete->id,
-            'percentage' => 5,
-        ]);
+        $rolling = Release::factory()->for(Snapshot::factory()->state(['repository' => 'nethsecurity']))->create(['percentage' => 5]);
         $paths = ['rolling' => $rolling->snapshot->path, 'complete' => $complete->snapshot->path];
         $local = Storage::fake('snapshots');
         foreach ($paths as $path) {

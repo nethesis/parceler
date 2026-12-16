@@ -28,7 +28,7 @@ class HoldRelease extends Command
     public function handle(): int
     {
         $repository = $this->argument('repository');
-        $release = Release::current($repository)->first();
+        $release = Release::query()->rolling($repository)->first();
         if ($release?->state !== ReleaseState::ROLLING) {
             $this->error("Repository '$repository' has no rolling release.");
 

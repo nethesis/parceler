@@ -29,25 +29,18 @@ class TicketOverride extends Model
     ];
 
     /**
-     * Every override, keyed by system id.
-     *
-     * @return array<string, int>
+     * The fixed ticket of the machine, null when it has none.
      */
-    public static function tickets(): array
+    public static function ticketFor(string $systemId): ?int
     {
-        return Cache::get('ticket-overrides') ?? self::cacheTickets();
+        // wrapped in an array, the cache doesn't store a null
+        return Cache::remember(self::cacheKey($systemId), now()->addHour(), fn (): array => [
+            'ticket' => self::where('system_id', $systemId)->value('ticket'),
+        ])['ticket'];
     }
 
-    /**
-     * Stores and returns every override, keyed by system id.
-     *
-     * @return array<string, int>
-     */
-    public static function cacheTickets(): array
+    public static function cacheKey(string $systemId): string
     {
-        $tickets = self::pluck('ticket', 'system_id')->all();
-        Cache::forever('ticket-overrides', $tickets);
-
-        return $tickets;
+        return "ticket-override-$systemId";
     }
 }

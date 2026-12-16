@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * A snapshot rolling out to the machines whose ticket is below the percentage, the others get the previous release.
+ * A snapshot rolling out to the machines whose ticket is below the percentage, the others get the last complete release.
  */
 #[ObservedBy([ReleaseObserver::class])]
 class Release extends Model
@@ -30,7 +30,6 @@ class Release extends Model
     protected $fillable = [
         'repository',
         'snapshot_id',
-        'previous_release_id',
         'percentage',
         'state',
     ];
@@ -54,96 +53,65 @@ class Release extends Model
     }
 
     /**
-     * @return BelongsTo<Release, $this>
+     * The release of the repository rolling out, held or not.
      */
-    public function previousRelease(): BelongsTo
+    #[Scope]
+    protected function rolling(Builder $query, string $repository): void
     {
-        return $this->belongsTo(Release::class, 'previous_release_id');
+        $query->where('repository', $repository)
+            ->whereIn('state', [ReleaseState::ROLLING, ReleaseState::HELD]);
     }
 
     /**
-     * The releases of the repository that weren't rolled back, the one being served first.
+     * The release of the repository waiting for the rolling one to complete.
      */
     #[Scope]
-    protected function current(Builder $query, string $repository): void
+    protected function waiting(Builder $query, string $repository): void
     {
         $query->where('repository', $repository)
-            ->where('state', '!=', ReleaseState::ROLLED_BACK)
+            ->where('state', ReleaseState::WAITING);
+    }
+
+    /**
+     * The complete releases of the repository, newest first.
+     */
+    #[Scope]
+    protected function complete(Builder $query, string $repository): void
+    {
+        $query->where('repository', $repository)
+            ->where('state', ReleaseState::COMPLETE)
             ->latest('id');
     }
 
     /**
-     * Starts rolling out the snapshot, stopping the release still rolling out. The first release is complete at once.
-     */
-    public static function start(Snapshot $snapshot): Release
-    {
-        $current = self::query()->current($snapshot->repository)->first();
-        if (is_null($current)) {
-            return self::create([
-                'repository' => $snapshot->repository,
-                'snapshot_id' => $snapshot->id,
-                'percentage' => 100,
-                'state' => ReleaseState::COMPLETE,
-            ]);
-        }
-
-        if (in_array($current->state, [ReleaseState::ROLLING, ReleaseState::HELD])) {
-            $current->update(['state' => ReleaseState::STOPPED]);
-        }
-
-        return self::create([
-            'repository' => $snapshot->repository,
-            'snapshot_id' => $snapshot->id,
-            'previous_release_id' => $current->id,
-            'percentage' => 0,
-            'state' => ReleaseState::ROLLING,
-        ]);
-    }
-
-    /**
-     * Snapshot path served to the machine: the newest release in the chain whose percentage is above its ticket.
+     * Snapshot path served to the machine: the rolling release when its ticket is below the percentage, the last complete one otherwise.
      */
     public static function pathFor(string $repository, string $systemId): ?string
     {
-        $override = TicketOverride::tickets()[$systemId] ?? null;
-        $chain = Cache::get(self::chainCacheKey($repository)) ?? self::cacheChain($repository);
+        $current = Cache::remember(self::cacheKey($repository), now()->addHour(), function () use ($repository): array {
+            $rolling = self::query()->rolling($repository)->first();
 
-        foreach ($chain as $release) {
-            $ticket = $override ?? crc32("$systemId-{$release['id']}") % 100;
-            if ($release['complete'] || $ticket < $release['percentage']) {
-                return $release['path'];
+            return [
+                'rolling_id' => $rolling?->id,
+                'rolling_path' => $rolling?->snapshot->path,
+                'percentage' => $rolling?->percentage,
+                'complete_path' => self::query()->complete($repository)->first()?->snapshot->path,
+            ];
+        });
+
+        if (! is_null($current['rolling_id'])) {
+            // hashed with the release id, so each release picks a different first group of machines
+            $ticket = TicketOverride::ticketFor($systemId) ?? crc32("$systemId-{$current['rolling_id']}") % 100;
+            if ($ticket < $current['percentage']) {
+                return $current['rolling_path'];
             }
         }
 
-        return null;
+        return $current['complete_path'];
     }
 
-    /**
-     * Stores and returns the current release followed by its previous ones, down to the last complete.
-     *
-     * @return list<array{id: int, complete: bool, percentage: int, path: string}>
-     */
-    public static function cacheChain(string $repository): array
+    public static function cacheKey(string $repository): string
     {
-        $chain = [];
-        $release = self::query()->current($repository)->first();
-        while (! is_null($release)) {
-            $complete = $release->state === ReleaseState::COMPLETE;
-            $chain[] = [
-                'id' => $release->id,
-                'complete' => $complete,
-                'percentage' => $release->percentage,
-                'path' => $release->snapshot->path,
-            ];
-            $release = $complete ? null : $release->previousRelease;
-        }
-        Cache::forever(self::chainCacheKey($repository), $chain);
-
-        return $chain;
-    }
-
-    private static function chainCacheKey(string $repository): string
-    {
-        return "release-chain-$repository";
+        return "release-$repository";
     }
 }

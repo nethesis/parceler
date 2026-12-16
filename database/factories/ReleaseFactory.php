@@ -53,14 +53,15 @@ class ReleaseFactory extends Factory
     }
 
     /**
-     * Indicate that a newer release stopped this one.
+     * Indicate that the release waits for the rolling one to complete.
      *
      * @return Factory<Release>
      */
-    public function stopped(): Factory
+    public function waiting(): Factory
     {
         return $this->state(fn (array $attributes) => [
-            'state' => ReleaseState::STOPPED,
+            'percentage' => 0,
+            'state' => ReleaseState::WAITING,
         ]);
     }
 }

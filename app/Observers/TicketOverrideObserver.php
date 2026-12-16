@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\TicketOverride;
+use Illuminate\Support\Facades\Cache;
 
 class TicketOverrideObserver
 {
@@ -11,7 +12,7 @@ class TicketOverrideObserver
      */
     public function saved(TicketOverride $ticketOverride): void
     {
-        TicketOverride::cacheTickets();
+        Cache::forget(TicketOverride::cacheKey($ticketOverride->system_id));
     }
 
     /**
@@ -19,6 +20,6 @@ class TicketOverrideObserver
      */
     public function deleted(TicketOverride $ticketOverride): void
     {
-        TicketOverride::cacheTickets();
+        Cache::forget(TicketOverride::cacheKey($ticketOverride->system_id));
     }
 }

@@ -19,7 +19,7 @@ class ReleaseStatus extends Command
      *
      * @var string
      */
-    protected $description = 'Show the current release of every repository.';
+    protected $description = 'Show the complete, rolling and waiting release of every repository.';
 
     /**
      * Execute the console command.
@@ -27,16 +27,17 @@ class ReleaseStatus extends Command
     public function handle(): void
     {
         $this->table(
-            ['Repository', 'Snapshot', 'State', 'Percentage', 'Previous snapshot'],
+            ['Repository', 'Complete snapshot', 'Rolling snapshot', 'State', 'Percentage', 'Waiting snapshot'],
             collect(array_keys(config('repositories.repositories')))->map(function (string $repository): array {
-                $release = Release::current($repository)->first();
+                $rolling = Release::query()->rolling($repository)->first();
 
                 return [
                     $repository,
-                    $release?->snapshot->path ?? '-',
-                    $release?->state->value ?? 'no release',
-                    $release ? "$release->percentage%" : '-',
-                    $release?->previousRelease?->snapshot->path ?? '-',
+                    Release::query()->complete($repository)->first()?->snapshot->path ?? '-',
+                    $rolling?->snapshot->path ?? '-',
+                    $rolling?->state->value ?? '-',
+                    $rolling ? "$rolling->percentage%" : '-',
+                    Release::query()->waiting($repository)->first()?->snapshot->path ?? '-',
                 ];
             })
         );

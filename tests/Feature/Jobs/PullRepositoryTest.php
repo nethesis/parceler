@@ -1,8 +1,10 @@
 <?php
 
+use App\Events\SnapshotReady;
 use App\Jobs\PullRepository;
 use App\Models\Snapshot;
 use App\SnapshotState;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
@@ -68,6 +70,17 @@ it('creates a new snapshot reusing the local copy of unchanged files', function 
     $latest = Snapshot::latest('id')->first();
     expect($local->get("$latest->path/8.9.0/packages/packages.adb"))->toBe('new index')
         ->and($local->get("$latest->path/8.9.0/packages/ns-api.apk"))->toBe('local copy');
+});
+
+it('announces the new snapshot', function () {
+    Event::fake([SnapshotReady::class]);
+    $upstream = Storage::fake('upstream');
+    Storage::fake('snapshots');
+    $upstream->put('stable/8.9.0/packages/packages.adb', 'index');
+
+    PullRepository::dispatchSync('nethsecurity');
+
+    Event::assertDispatched(fn (SnapshotReady $event): bool => $event->snapshot->is(Snapshot::sole()));
 });
 
 it('retries on its own snapshot, leaving the unfinished ones of other pulls alone', function () {

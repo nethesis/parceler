@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\Release;
+use Illuminate\Support\Facades\Cache;
 
 class ReleaseObserver
 {
@@ -11,6 +12,14 @@ class ReleaseObserver
      */
     public function saved(Release $release): void
     {
-        Release::cacheChain($release->repository);
+        Cache::forget(Release::cacheKey($release->repository));
+    }
+
+    /**
+     * Handle the Release "deleted" event.
+     */
+    public function deleted(Release $release): void
+    {
+        Cache::forget(Release::cacheKey($release->repository));
     }
 }

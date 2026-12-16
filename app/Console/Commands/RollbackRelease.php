@@ -20,7 +20,7 @@ class RollbackRelease extends Command
      *
      * @var string
      */
-    protected $description = 'Close the current release of a repository, every machine goes back to the previous one.';
+    protected $description = 'Close the rolling release of a repository, every machine goes back to the last complete one.';
 
     /**
      * Execute the console command.
@@ -28,9 +28,9 @@ class RollbackRelease extends Command
     public function handle(): int
     {
         $repository = $this->argument('repository');
-        $release = Release::current($repository)->first();
-        if (is_null($release?->previous_release_id)) {
-            $this->error("Repository '$repository' has no release to roll back to.");
+        $release = Release::query()->rolling($repository)->first();
+        if (is_null($release)) {
+            $this->error("Repository '$repository' has no rolling or held release.");
 
             return self::FAILURE;
         }

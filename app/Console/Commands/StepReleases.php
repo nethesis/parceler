@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Jobs\PruneSnapshots;
 use App\Models\Release;
 use App\ReleaseState;
 use Illuminate\Console\Command;
@@ -21,7 +20,7 @@ class StepReleases extends Command
      *
      * @var string
      */
-    protected $description = 'Move each rolling release to its next step, if today is one of its repository rollout nights.';
+    protected $description = 'Move each rolling release to its next step, or start the waiting one, if today is one of its repository rollout nights.';
 
     /**
      * Execute the console command.
@@ -33,17 +32,18 @@ class StepReleases extends Command
             if (! in_array($today, $config['rollout']['nights'])) {
                 continue;
             }
-            $release = Release::current($repository)->first();
-            if ($release?->state !== ReleaseState::ROLLING) {
+            // the waiting release starts only once nothing is rolling or held
+            $release = Release::query()->rolling($repository)->first() ?? Release::query()->waiting($repository)->first();
+            if (is_null($release) || $release->state === ReleaseState::HELD) {
                 continue;
             }
+            // a waiting release is at 0%, so it lands on the first step
             $percentage = collect($config['rollout']['steps'])
                 ->first(fn (int $step): bool => $step > $release->percentage, 100);
             $release->update([
                 'percentage' => $percentage,
                 'state' => $percentage === 100 ? ReleaseState::COMPLETE : ReleaseState::ROLLING,
             ]);
-            PruneSnapshots::dispatch($repository);
             $this->info("Release of '$repository' moved to $percentage%.");
         }
 
