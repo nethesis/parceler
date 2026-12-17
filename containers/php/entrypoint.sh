@@ -13,6 +13,7 @@ wait_for_redis() {
 if [ "$1" = "php-fpm" ]; then
     php artisan optimize
     php artisan migrate --force
+    php artisan db:seed --force
     if [ "$(id -u)" = '0' ]; then
         chown -R www-data:www-data storage
     fi
