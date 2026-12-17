@@ -14,6 +14,8 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::inertia('/', 'Welcome');
 
+Route::inertia('/dashboard', 'Dashboard')->middleware('auth')->name('dashboard');
+
 Route::middleware(ForceBasicAuth::class)->withoutMiddleware([
     EncryptCookies::class,
     AddQueuedCookiesToResponse::class,

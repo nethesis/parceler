@@ -14,6 +14,7 @@
         "@fortawesome/free-brands-svg-icons": "^6.7.2",
         "@fortawesome/free-solid-svg-icons": "^6.7.2",
         "@fortawesome/vue-fontawesome": "^3.3.3",
+        "@headlessui/vue": "^1.7.23",
         "@inertiajs/vite": "^3.0.0",
         "@inertiajs/vue3": "^3.0.0",
         "@nethesis/vue-components": "^3.16.0",
@@ -23,7 +24,8 @@
         "tailwindcss": "^4.1.1",
         "typescript": "^6.0.3",
         "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
-        "vue": "^3.5.13"
+        "vue": "^3.5.13",
+        "vue-i18n": "^11.5.2"
     },
     "devDependencies": {
         "@types/node": "^26.6.6",

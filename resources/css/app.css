@@ -13,8 +13,14 @@
   Utilities are named after the token, without a property prefix: elevation-1, not bg-elevation-1
 */
 @theme {
+    --elevation-0: var(--color-white);
     --elevation-1: var(--color-gray-50);
     --text-color-primary-neutral: var(--color-gray-900);
+    --text-color-tertiary-neutral: var(--color-gray-600);
+
+    --duration-small: 200ms;
+    --duration-large-enter: 300ms;
+    --duration-large-leave: 200ms;
 }
 
 @utility elevation-* {
@@ -24,8 +30,10 @@
 @layer base {
     :root {
         @variant dark {
+            --elevation-0: var(--color-gray-950);
             --elevation-1: var(--color-gray-900);
             --text-color-primary-neutral: var(--color-gray-50);
+            --text-color-tertiary-neutral: var(--color-gray-400);
         }
     }
 
