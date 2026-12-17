@@ -6,7 +6,6 @@ use App\Logic\LicenceVerification;
 use App\Logic\NetifydCatalogRepository;
 use App\Logic\NetifydLicenseRepository;
 use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\ServiceProvider;
@@ -37,14 +36,15 @@ class AppServiceProvider extends ServiceProvider
         // Needed by the OpenTelemetry Laravel instrumentation to trace redis commands
         Redis::enableEvents();
 
-        RateLimiter::for('netifyd', function (Request $request) {
+        RateLimiter::for('netifyd', function (): Limit {
             $hour = now()->hour;
 
             if ($hour < config('netifyd.rate-limit-start-hour') || $hour >= config('netifyd.rate-limit-end-hour')) {
-                return Limit::none()->by($request->ip());
+                return Limit::none();
             }
 
-            return Limit::perMinute(config('netifyd.rate-limit'))->by($request->ip());
+            // shared by every machine, it guards the upstream Netify quota
+            return Limit::perMinute(config('netifyd.rate-limit'));
         });
     }
 }
