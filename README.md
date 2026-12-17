@@ -23,7 +23,7 @@ Snapshots are stored in `storage/app/private/snapshots`, a local shared storage 
 
 Renovate is configured to run and auto-merge minor release of the software in this repo. A lockfile maintenance is being made once a month. Security PRs are opened and closed by Renovate and they ignore every scheduling provided.
 
-The PHP image in `containers/php/Dockerfile` and `.php-version` are bumped together in the same PR, CI picks its PHP version from `.php-version`.
+The PHP image in `containers/Dockerfile` and `.php-version` are bumped together in the same PR, CI picks its PHP version from `.php-version`.
 
 ## Application Behavior
 
@@ -149,12 +149,12 @@ You will find the images tagged as `ghcr.io/nethesis/parceler-*:latest`.
 
 ## Production
 
-The same services used for development are used for production, it's advised to use a reverse proxy to handle the SSL
-termination and load balancing.
+It's advised to use a reverse proxy to handle the SSL termination and load balancing.
 
 ### Parceler Configuration
 
-The parceler service is being configured through an environment file, you can find the example in `.env.prod.example`.
+The parceler service is being configured through an environment file, you can find the example in
+`deploy/.env.example`.
 While most values are self-explanatory, there are a few that you need to manually set:
 
 - `APP_KEY`: The application key, you can generate one using the development environment
@@ -167,13 +167,19 @@ While most values are self-explanatory, there are a few that you need to manuall
 Now that parceler is out the way, there's additional configuration needed for the containers to run properly, here's
 container-specific configuration:
 
+`php`, `worker` and `scheduler` need to know where redis and the database are:
+
+- `REDIS_HOST`: The host where redis is running
+- `DB_DATABASE`: The sqlite database path, it must be inside the storage volume, e.g.
+  `/var/www/html/storage/database.sqlite`
+
 `nginx` needs variables to wait for the `php` container to be ready before starting, you can set the following:
 
 - `FPM_HOST`: The host where the php-fpm service is running
 - `FPM_PORT`: The port where the php-fpm service is running
 
-`nginx` also needs the storage volume mounted read-only on `/var/www/html/storage`, and its image built with the `GID`
-of the php `www-data` group (`82`, the default), to serve the snapshots.
+`nginx` also needs the storage volume mounted read-only on `/var/www/html/storage` to serve the snapshots, it reads them
+through the php `www-data` group (`82`).
 
 `worker` and `scheduler` need the variables to wait for the `php` container to be ready (and hence prepped the
 environment):
@@ -189,8 +195,13 @@ of a repository during a rollout: the complete, rolling and waiting snapshots, p
 
 ### First deploy
 
-An example of a deployment can be found under the `deploy` directory, you can use the `deploy/docker-compose.yml` file
-to deploy the full stack. And replicate the same structure in your server.
+An example of a deployment can be found under the `deploy` directory. Copy `deploy/.env.example` to `deploy/.env`, set
+`APP_KEY` and `APP_URL`, then start the full stack with `deploy/docker-compose.yml`:
+
+```bash
+cd deploy
+docker compose up -d
+```
 
 ## Usage
 

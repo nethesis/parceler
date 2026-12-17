@@ -1,21 +1,7 @@
-target "assets" {
-    dockerfile = "containers/assets/Dockerfile"
-    context    = "."
-    cache-from = [
-        "type=gha,scope=assets"
-    ]
-    cache-to   = [
-        "type=gha,mode=max,scope=assets"
-    ]
-}
-
 target "php" {
-    dockerfile = "containers/php/Dockerfile"
+    dockerfile = "containers/Dockerfile"
     context    = "."
-    contexts   = {
-        assets = "target:assets"
-    }
-    target     = "production"
+    target     = "php"
     tags       = [
         "ghcr.io/nethesis/parceler-php:latest"
     ]
@@ -28,12 +14,9 @@ target "php" {
 }
 
 target "nginx" {
-    dockerfile = "containers/nginx/Dockerfile"
+    dockerfile = "containers/Dockerfile"
     context    = "."
-    contexts   = {
-        assets = "target:assets"
-    }
-    target     = "production"
+    target     = "nginx"
     tags       = [
         "ghcr.io/nethesis/parceler-nginx:latest"
     ]
