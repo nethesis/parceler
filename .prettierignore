@@ -1,0 +1,9 @@
+# Files listed in .gitignore are skipped too.
+vendor/
+public/
+storage/
+.github/
+composer.json
+composer.lock
+package-lock.json
+resources/views/
