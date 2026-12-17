@@ -2,7 +2,7 @@
 import { Head, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 
-import LoginForm from '../../components/auth/LoginForm.vue';
+import LoginForm from '@/components/auth/LoginForm.vue';
 
 const { t } = useI18n();
 

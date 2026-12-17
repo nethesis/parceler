@@ -10,8 +10,8 @@ import {
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
-import SideMenu from './SideMenu.vue';
-import TopBar from './TopBar.vue';
+import SideMenu from '@/components/shell/SideMenu.vue';
+import TopBar from '@/components/shell/TopBar.vue';
 
 const page = usePage();
 
