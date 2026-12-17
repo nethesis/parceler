@@ -13,6 +13,9 @@ server {
 
     charset utf-8;
 
+    # requests are logged once, by the reverse proxy in front of the pod
+    access_log off;
+
     gzip on;
     gzip_vary on;
     gzip_proxied any;
@@ -52,8 +55,8 @@ server {
         alias /var/www/html/storage/app/private/snapshots/;
     }
 
-    location = /favicon.ico { access_log off; log_not_found off; }
-    location = /robots.txt  { access_log off; log_not_found off; }
+    location = /favicon.ico { log_not_found off; }
+    location = /robots.txt  { log_not_found off; }
 
     # php-fpm pool status, in-pod only. conf.d/status.conf's "listen localhost"
     # server actually answers loopback requests to this path (see there for the
@@ -63,7 +66,6 @@ server {
         allow 127.0.0.1;
         allow ::1;
         deny all;
-        access_log off;
         fastcgi_pass ${FPM_HOST}:${FPM_PORT};
         fastcgi_param SCRIPT_FILENAME $fastcgi_script_name;
         include fastcgi_params;
