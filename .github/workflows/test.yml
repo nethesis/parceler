@@ -34,3 +34,20 @@ jobs:
           cache: 'npm'
       - run: composer setup
       - run: vendor/bin/pest --ci --parallel
+
+  vitest:
+    name: Vitest
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm test
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: vitest-attachments
+          path: .vitest/attachments

@@ -8,7 +8,8 @@
         "dev": "vp dev",
         "check": "eslint resources --cache",
         "check:fix": "eslint resources --fix --cache",
-        "types:check": "vue-tsc --noEmit"
+        "types:check": "vue-tsc --noEmit && vue-tsc --noEmit -p tsconfig.node.json",
+        "test": "vp test"
     },
     "dependencies": {
         "@fontsource/poppins": "^5.3.0",
@@ -30,7 +31,10 @@
         "vue-i18n": "^11.5.2"
     },
     "devDependencies": {
+        "@tsconfig/node26": "^26.0.2",
         "@types/node": "^26.6.6",
+        "@vitest/browser-playwright": "5.1.2",
+        "@vitest/eslint-plugin": "^1.6.28",
         "@vue/eslint-config-typescript": "^14.9.0",
         "@vue/tsconfig": "^0.9.1",
         "eslint": "^10.17.0",
@@ -39,9 +43,11 @@
         "eslint-plugin-simple-import-sort": "^14.0.0",
         "eslint-plugin-vue": "^10.13.0",
         "jiti": "^2.7.0",
+        "playwright": "1.65.2",
         "prettier": "^3.10.3",
         "prettier-plugin-tailwindcss": "^0.8.1",
         "vite-plus": "1.10.0",
+        "vitest-browser-vue": "^3.1.0",
         "vue-tsc": "^3.3.13"
     },
     "overrides": {

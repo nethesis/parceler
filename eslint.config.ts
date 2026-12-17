@@ -1,3 +1,4 @@
+import pluginVitest from '@vitest/eslint-plugin';
 import {
     defineConfigWithVueTs,
     vueTsConfigs,
@@ -32,6 +33,11 @@ export default defineConfigWithVueTs(
         rules: {
             'vue/multi-word-component-names': 'off',
         },
+    },
+
+    {
+        ...pluginVitest.configs.recommended,
+        files: ['resources/**/*.test.ts'],
     },
 
     // Formats with Prettier through ESLint, and turns off the ESLint rules about layout.
