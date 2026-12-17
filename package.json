@@ -1,16 +1,56 @@
 {
+    "$schema": "https://www.schemastore.org/package.json",
+    "name": "parceler",
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build",
-        "dev": "vite"
+        "build": "vp build",
+        "dev": "vp dev",
+        "check": "eslint resources --cache",
+        "check:fix": "eslint resources --fix --cache",
+        "types:check": "vue-tsc --noEmit && vue-tsc --noEmit -p tsconfig.node.json",
+        "test": "vp test"
+    },
+    "dependencies": {
+        "@fontsource/poppins": "^5.3.0",
+        "@fortawesome/fontawesome-svg-core": "^6.7.2",
+        "@fortawesome/free-brands-svg-icons": "^6.7.2",
+        "@fortawesome/free-solid-svg-icons": "^6.7.2",
+        "@fortawesome/vue-fontawesome": "^3.3.3",
+        "@headlessui/vue": "^1.7.23",
+        "@inertiajs/vite": "^3.0.0",
+        "@inertiajs/vue3": "^3.0.0",
+        "@nethesis/vue-components": "^3.16.0",
+        "@tailwindcss/vite": "^4.1.11",
+        "@vitejs/plugin-vue": "^6.0.0",
+        "laravel-vite-plugin": "^3.1",
+        "tailwindcss": "^4.1.1",
+        "typescript": "^6.0.3",
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+        "vue": "^3.5.13",
+        "vue-i18n": "^11.5.2"
     },
     "devDependencies": {
-        "@tailwindcss/vite": "^4.0.0",
-        "axios": "^1.7.4",
-        "concurrently": "^10.0.0",
-        "laravel-vite-plugin": "^3.0.0",
-        "tailwindcss": "^4.0.0",
-        "vite": "^8.0.0"
+        "@tsconfig/node26": "^26.0.2",
+        "@types/node": "^26.6.6",
+        "@vitest/browser-playwright": "5.1.2",
+        "@vitest/eslint-plugin": "^1.6.28",
+        "@vue/eslint-config-typescript": "^14.9.0",
+        "@vue/tsconfig": "^0.9.1",
+        "eslint": "^10.17.0",
+        "eslint-config-prettier": "^10.2.0",
+        "eslint-plugin-prettier": "^5.5.7",
+        "eslint-plugin-simple-import-sort": "^14.0.0",
+        "eslint-plugin-vue": "^10.13.0",
+        "jiti": "^2.7.0",
+        "playwright": "1.65.2",
+        "prettier": "^3.10.3",
+        "prettier-plugin-tailwindcss": "^0.8.1",
+        "vite-plus": "1.10.0",
+        "vitest-browser-vue": "^3.1.0",
+        "vue-tsc": "^3.3.13"
+    },
+    "overrides": {
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000"
     }
 }

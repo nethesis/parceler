@@ -1,0 +1,26 @@
+{
+    "common": {
+        "product_name": "Parceler"
+    },
+    "login": {
+        "title": "Sign in",
+        "email": "Email",
+        "password": "Password",
+        "show_password": "Show password",
+        "hide_password": "Hide password",
+        "enter_email": "Enter your email",
+        "enter_password": "Enter your password",
+        "cannot_sign_in": "Cannot sign in",
+        "sign_in": "Sign in"
+    },
+    "shell": {
+        "open_menu": "Open menu",
+        "close_menu": "Close menu",
+        "account": "Account",
+        "open_account_menu": "Open account menu",
+        "sign_out": "Sign out"
+    },
+    "dashboard": {
+        "title": "Dashboard"
+    }
+}

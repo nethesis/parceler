@@ -7,29 +7,35 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Repository;
+use App\Models\Release;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RepositoryController extends Controller
 {
     /**
-     * Handle the incoming request.
+     * Hands the file of the machine's snapshot to nginx (served directly in local), or redirects to the upstream copy when it isn't mirrored.
      */
-    public function __invoke(Request $request, Repository $repository, string $path)
+    public function __invoke(Request $request, string $repository, string $path): Response|RedirectResponse|StreamedResponse
     {
-        $fileToDownload = $repository->getStablePath().'/'.$path;
+        $prefix = config("repositories.repositories.$repository.upstream_prefix");
+        abort_if(is_null($prefix), 404);
 
-        // When using the local driver, we can just return the file
-        if (! Storage::providesTemporaryUrls()) {
-            if (Storage::fileMissing($fileToDownload)) {
-                abort(404);
+        $snapshot = Release::pathFor($repository, $request->getUser());
+        if (! is_null($snapshot) && Storage::disk('snapshots')->exists("$snapshot/$path")) {
+            if (App::isLocal()) {
+                // flysystem can't guess the type of files like .adb and throws
+                return Storage::disk('snapshots')->response("$snapshot/$path", headers: ['Content-Type' => 'application/octet-stream']);
             }
 
-            return Storage::download($fileToDownload);
+            // empty Content-Type lets nginx pick the file's own type
+            return response('', headers: ['X-Accel-Redirect' => "/_snapshots/$snapshot/$path", 'Content-Type' => '']);
         }
 
-        // This offloads the download directly to the client, a missing file gets its 404 from the storage
-        return redirect(Storage::temporaryUrl($fileToDownload, now()->addMinute()));
+        return redirect(Storage::disk('upstream')->url("$prefix/$path"));
     }
 }

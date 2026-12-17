@@ -1,12 +1,40 @@
+@import '@fortawesome/fontawesome-svg-core/styles.css' layer(fontawesome);
+
 @import 'tailwindcss';
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
-@source "../**/*.blade.php";
-@source "../**/*.js";
-@source "../**/*.vue";
+@import '@nethesis/vue-components/theme.css';
+@source '../../node_modules/@nethesis/vue-components';
 
+/*
+  Nebula semantic tokens, see https://nethesis.github.io/nebula-design-system/colors.json
+  Utilities are named after the token, without a property prefix: elevation-1, not bg-elevation-1
+*/
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --elevation-0: var(--color-white);
+    --elevation-1: var(--color-gray-50);
+    --text-color-primary-neutral: var(--color-gray-900);
+    --text-color-tertiary-neutral: var(--color-gray-600);
+
+    --duration-small: 200ms;
+    --duration-large-enter: 300ms;
+    --duration-large-leave: 200ms;
+}
+
+@utility elevation-* {
+    background-color: --value(--elevation-*);
+}
+
+@layer base {
+    :root {
+        @variant dark {
+            --elevation-0: var(--color-gray-950);
+            --elevation-1: var(--color-gray-900);
+            --text-color-primary-neutral: var(--color-gray-50);
+            --text-color-tertiary-neutral: var(--color-gray-400);
+        }
+    }
+
+    body {
+        @apply elevation-1 text-primary-neutral;
+    }
 }

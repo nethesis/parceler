@@ -1,7 +1,7 @@
 target "php" {
-    dockerfile = "containers/php/Dockerfile"
+    dockerfile = "containers/Dockerfile"
     context    = "."
-    target     = "production"
+    target     = "php"
     tags       = [
         "ghcr.io/nethesis/parceler-php:latest"
     ]
@@ -14,8 +14,9 @@ target "php" {
 }
 
 target "nginx" {
-    dockerfile = "containers/nginx/Dockerfile"
+    dockerfile = "containers/Dockerfile"
     context    = "."
+    target     = "nginx"
     tags       = [
         "ghcr.io/nethesis/parceler-nginx:latest"
     ]

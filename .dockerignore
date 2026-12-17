@@ -1,3 +1,6 @@
+.git/
+.env
+vendor/
 # bootstrap
 bootstrap/cache/
 !bootstrap/cache/.gitignore
