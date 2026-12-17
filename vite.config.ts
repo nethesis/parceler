@@ -5,8 +5,6 @@ import laravel from 'laravel-vite-plugin';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 import { playwright } from 'vite-plus/test/browser-playwright';
 
-import { PLAYWRIGHT_SERVER_PORT } from './vitest.playwright-server';
-
 export default defineConfig({
     plugins: lazyPlugins(() => [
         // Its asset URLs point to the Laravel dev server, so fonts fail to load in browser tests
@@ -44,7 +42,8 @@ export default defineConfig({
             enabled: true,
             provider: playwright({
                 connectOptions: {
-                    wsEndpoint: `ws://127.0.0.1:${PLAYWRIGHT_SERVER_PORT}/`,
+                    // vitest.playwright-server.ts starts the server on this port
+                    wsEndpoint: 'ws://127.0.0.1:3010/',
                 },
             }),
             headless: true,
