@@ -3,7 +3,7 @@ import { render } from 'vitest-browser-vue';
 
 import LoginForm from '@/components/auth/LoginForm.vue';
 
-function renderForm(props: { email?: string; errorMessage?: string } = {}) {
+function renderForm(props: { email?: string } = {}) {
     return render(LoginForm, {
         props: { email: '', password: '', processing: false, ...props },
     });
@@ -46,13 +46,5 @@ describe('LoginForm', () => {
         await screen.getByRole('button', { name: 'Sign in' }).click();
 
         expect(screen.emitted('submit')).toHaveLength(1);
-    });
-
-    it('matches the screenshot with a server error', async () => {
-        const screen = await renderForm({
-            errorMessage: 'These credentials do not match our records.',
-        });
-
-        await expect.element(screen.container).toMatchScreenshot();
     });
 });

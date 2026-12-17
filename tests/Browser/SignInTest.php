@@ -13,6 +13,8 @@ it('signs in, lands on the dashboard and signs out', function () {
         ->waitForText('Dashboard')
         ->assertPathIs('/dashboard')
         ->assertNoSmoke()
+        // Before the screenshot, which swaps every font for Arial
+        ->assertScript('async () => { await document.fonts.ready; return [...document.fonts].some((font) => font.family === "Poppins" && font.status === "loaded"); }')
         ->assertScreenshotMatches()
         ->press('Open account menu')
         ->click('Sign out')

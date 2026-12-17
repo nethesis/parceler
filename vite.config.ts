@@ -36,16 +36,10 @@ export default defineConfig({
     },
     test: {
         include: ['resources/js/**/*.test.ts'],
-        globalSetup: ['vitest.playwright-server.ts'],
         setupFiles: ['vitest.setup.ts'],
         browser: {
             enabled: true,
-            provider: playwright({
-                connectOptions: {
-                    // vitest.playwright-server.ts starts the server on this port
-                    wsEndpoint: 'ws://127.0.0.1:3010/',
-                },
-            }),
+            provider: playwright(),
             headless: true,
             instances: [{ browser: 'chromium' }],
         },
