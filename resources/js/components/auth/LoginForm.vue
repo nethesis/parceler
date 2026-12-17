@@ -63,6 +63,7 @@ function signIn() {
                 v-model.trim="email"
                 type="email"
                 autocomplete="username"
+                autofocus
                 :label="t('login.email')"
                 :invalid-message="emailError"
             />
