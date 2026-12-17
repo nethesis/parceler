@@ -22,7 +22,7 @@ RUN --mount=type=cache,target=/tmp/cache \
 
 FROM mlocati/php-extension-installer:2.13.4 AS php-extension-installer
 
-FROM php:8.5.13-fpm-alpine AS php
+FROM php:8.5.14-fpm-alpine AS php
 WORKDIR /var/www/html
 ADD --chmod=777 \
     --checksum=sha256:206a8f9b2177703fc5aa924d85ad6c72e82413e2d09635b4c9c82a1b65b5b3d5 \
