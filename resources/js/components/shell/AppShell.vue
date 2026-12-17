@@ -1,8 +1,14 @@
 <script setup lang="ts">
-import { Dialog, DialogPanel, TransitionChild, TransitionRoot } from '@headlessui/vue';
 import { faXmark } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
+import {
+    Dialog,
+    DialogPanel,
+    TransitionChild,
+    TransitionRoot,
+} from '@headlessui/vue';
 import { ref } from 'vue';
+
 import SideMenu from './SideMenu.vue';
 import TopBar from './TopBar.vue';
 
@@ -13,7 +19,11 @@ const sidebarOpen = ref(false);
     <div>
         <!-- sidebar for mobile -->
         <TransitionRoot as="template" :show="sidebarOpen">
-            <Dialog as="div" class="relative z-50 lg:hidden" @close="sidebarOpen = false">
+            <Dialog
+                as="div"
+                class="relative z-50 lg:hidden"
+                @close="sidebarOpen = false"
+            >
                 <TransitionChild
                     as="template"
                     enter="transition-opacity ease-linear duration-(--duration-large-enter)"
@@ -36,7 +46,9 @@ const sidebarOpen = ref(false);
                         leave-from="translate-x-0"
                         leave-to="-translate-x-full"
                     >
-                        <DialogPanel class="relative mr-16 flex w-full max-w-xs flex-1">
+                        <DialogPanel
+                            class="relative mr-16 flex w-full max-w-xs flex-1"
+                        >
                             <TransitionChild
                                 as="template"
                                 enter="ease-in-out duration-(--duration-large-enter)"
@@ -46,19 +58,31 @@ const sidebarOpen = ref(false);
                                 leave-from="opacity-100"
                                 leave-to="opacity-0"
                             >
-                                <div class="absolute top-0 left-full flex w-16 justify-center pt-5">
+                                <div
+                                    class="absolute top-0 left-full flex w-16 justify-center pt-5"
+                                >
                                     <button
                                         type="button"
                                         class="-m-2.5 rounded-full p-2.5 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-hidden dark:focus-visible:ring-primary-300"
                                         @click="sidebarOpen = false"
                                     >
-                                        <span class="sr-only">{{ $t('shell.close_menu') }}</span>
-                                        <FontAwesomeIcon :icon="faXmark" class="size-6 text-white" aria-hidden="true" />
+                                        <span class="sr-only">{{
+                                            $t('shell.close_menu')
+                                        }}</span>
+                                        <FontAwesomeIcon
+                                            :icon="faXmark"
+                                            class="size-6 text-white"
+                                            aria-hidden="true"
+                                        />
                                     </button>
                                 </div>
                             </TransitionChild>
-                            <div class="flex grow flex-col gap-y-5 overflow-y-auto elevation-0 px-2 pb-4">
-                                <div class="flex h-16 shrink-0 items-center px-3 text-xl font-medium">
+                            <div
+                                class="flex grow flex-col gap-y-5 overflow-y-auto elevation-0 px-2 pb-4"
+                            >
+                                <div
+                                    class="flex h-16 shrink-0 items-center px-3 text-xl font-medium"
+                                >
                                     {{ $t('common.product_name') }}
                                 </div>
                                 <nav class="flex flex-1 flex-col">
@@ -74,11 +98,15 @@ const sidebarOpen = ref(false);
         </TransitionRoot>
 
         <!-- static sidebar for desktop -->
-        <div class="hidden lg:fixed lg:z-50 lg:flex lg:h-screen lg:w-72 lg:flex-col">
+        <div
+            class="hidden lg:fixed lg:z-50 lg:flex lg:h-screen lg:w-72 lg:flex-col"
+        >
             <div
                 class="flex grow flex-col gap-y-5 overflow-y-auto border-r border-gray-200 elevation-0 px-2 pb-4 dark:border-gray-700"
             >
-                <div class="flex h-16 shrink-0 items-center px-3 text-xl font-medium">
+                <div
+                    class="flex h-16 shrink-0 items-center px-3 text-xl font-medium"
+                >
                     {{ $t('common.product_name') }}
                 </div>
                 <nav class="flex flex-1 flex-col">

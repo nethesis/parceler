@@ -21,7 +21,11 @@ const isDashboardCurrent = computed(() => page.url.startsWith('/dashboard'));
                 'group flex items-center gap-x-3 rounded-md border-l-4 px-3 py-2 text-sm leading-6 font-medium transition-colors duration-(--duration-small) hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-hidden dark:hover:bg-gray-800 dark:focus-visible:ring-primary-300',
             ]"
         >
-            <FontAwesomeIcon :icon="faHouse" class="h-6 w-8 shrink-0" aria-hidden="true" />
+            <FontAwesomeIcon
+                :icon="faHouse"
+                class="h-6 w-8 shrink-0"
+                aria-hidden="true"
+            />
             {{ $t('dashboard.title') }}
         </Link>
     </li>

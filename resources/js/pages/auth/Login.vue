@@ -43,14 +43,18 @@ function signIn() {
 </script>
 
 <template>
-    <div class="flex min-h-screen flex-col items-center justify-center px-4 py-12 sm:px-6">
+    <div
+        class="flex min-h-screen flex-col items-center justify-center px-4 py-12 sm:px-6"
+    >
         <Head :title="t('login.title')" />
         <div class="w-full max-w-md">
             <div class="mb-6 text-center text-3xl font-medium">
                 {{ t('common.product_name') }}
             </div>
             <NeCard class="px-2 py-6 sm:px-6">
-                <NeHeading tag="h4" class="mb-6">{{ t('login.title') }}</NeHeading>
+                <NeHeading tag="h4" class="mb-6">
+                    {{ t('login.title') }}
+                </NeHeading>
                 <form class="space-y-6" novalidate @submit.prevent="signIn">
                     <NeInlineNotification
                         v-if="form.errors.email"

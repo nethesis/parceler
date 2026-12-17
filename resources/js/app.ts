@@ -1,6 +1,7 @@
 import { config } from '@fortawesome/fontawesome-svg-core';
 import { createInertiaApp } from '@inertiajs/vue3';
 import { createI18n } from 'vue-i18n';
+
 import en from './i18n/en.json';
 
 config.autoAddCss = false;

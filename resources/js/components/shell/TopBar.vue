@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { faArrowRightFromBracket, faBars, faChevronDown } from '@fortawesome/free-solid-svg-icons';
+import {
+    faArrowRightFromBracket,
+    faBars,
+    faChevronDown,
+} from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { router, usePage } from '@inertiajs/vue3';
 import { NeAvatar, NeDropdown, NeTooltip } from '@nethesis/vue-components';
@@ -36,42 +40,76 @@ const accountMenuOptions = computed(() => [
             @click="emit('openSidebar')"
         >
             <span class="sr-only">{{ $t('shell.open_menu') }}</span>
-            <FontAwesomeIcon :icon="faBars" class="size-6 shrink-0" aria-hidden="true" />
+            <FontAwesomeIcon
+                :icon="faBars"
+                class="size-6 shrink-0"
+                aria-hidden="true"
+            />
         </button>
 
         <!-- separator -->
-        <div class="h-6 w-px bg-gray-200 lg:hidden dark:bg-gray-700" aria-hidden="true" />
+        <div
+            class="h-6 w-px bg-gray-200 lg:hidden dark:bg-gray-700"
+            aria-hidden="true"
+        />
 
         <div class="flex flex-1 items-center justify-end">
             <div class="-mr-2.5 flex items-center gap-x-1">
                 <!-- account dropdown -->
-                <NeTooltip trigger-event="mouseenter focus" placement="bottom" class="flex">
+                <NeTooltip
+                    trigger-event="mouseenter focus"
+                    placement="bottom"
+                    class="flex"
+                >
                     <template #trigger>
                         <NeDropdown
                             :items="accountMenuOptions"
                             :align-to-right="true"
-                            :open-menu-aria-label="$t('shell.open_account_menu')"
+                            :open-menu-aria-label="
+                                $t('shell.open_account_menu')
+                            "
                             class="relative"
                         >
                             <template #button>
-                                <button type="button" :class="topBarButtonClasses">
-                                    <span class="sr-only">{{ $t('shell.account') }}</span>
+                                <button
+                                    type="button"
+                                    :class="topBarButtonClasses"
+                                >
+                                    <span class="sr-only">{{
+                                        $t('shell.account')
+                                    }}</span>
                                     <div class="flex items-center gap-2">
-                                        <NeAvatar size="sm" :initials="user?.name.charAt(0)" aria-hidden="true" />
-                                        <FontAwesomeIcon :icon="faChevronDown" class="size-3 shrink-0" aria-hidden="true" />
+                                        <NeAvatar
+                                            size="sm"
+                                            :initials="user?.name.charAt(0)"
+                                            aria-hidden="true"
+                                        />
+                                        <FontAwesomeIcon
+                                            :icon="faChevronDown"
+                                            class="size-3 shrink-0"
+                                            aria-hidden="true"
+                                        />
                                     </div>
                                 </button>
                             </template>
                             <template #menuHeader>
-                                <div class="flex flex-col gap-1 px-4 py-2 text-sm">
-                                    <div class="font-medium text-gray-900 dark:text-gray-100">
+                                <div
+                                    class="flex flex-col gap-1 px-4 py-2 text-sm"
+                                >
+                                    <div
+                                        class="font-medium text-gray-900 dark:text-gray-100"
+                                    >
                                         {{ user?.name }}
                                     </div>
-                                    <div class="mb-1 text-gray-500 dark:text-gray-400">
+                                    <div
+                                        class="mb-1 text-gray-500 dark:text-gray-400"
+                                    >
                                         {{ user?.email }}
                                     </div>
                                 </div>
-                                <hr class="my-1 border-gray-200 dark:border-gray-700" />
+                                <hr
+                                    class="my-1 border-gray-200 dark:border-gray-700"
+                                />
                             </template>
                         </NeDropdown>
                     </template>
