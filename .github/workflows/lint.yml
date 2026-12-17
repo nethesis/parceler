@@ -1,10 +1,13 @@
-name: CI
+name: Lint
 
 on:
   push:
-    branches-ignore:
-      - main
+    branches:
+      - "**"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   pint:
@@ -27,7 +30,3 @@ jobs:
           restore-keys: ${{ runner.os }}-composer-
       - run: composer install --no-interaction --no-progress
       - run: vendor/bin/pint --test
-  test:
-    uses: ./.github/workflows/test.yml
-  build:
-    uses: ./.github/workflows/build.yml

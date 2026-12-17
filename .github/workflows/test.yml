@@ -1,17 +1,17 @@
-name: Test
+name: Tests
 
 on:
   push:
     branches:
-      - renovate/**
-  workflow_call:
+      - "**"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  run:
-    name: Run
+  pest:
+    name: Pest
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
