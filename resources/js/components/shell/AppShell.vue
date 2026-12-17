@@ -7,12 +7,21 @@ import {
     TransitionChild,
     TransitionRoot,
 } from '@headlessui/vue';
-import { ref } from 'vue';
+import { router, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 
 import SideMenu from './SideMenu.vue';
 import TopBar from './TopBar.vue';
 
+const page = usePage();
+
+const user = computed(() => page.props.auth.user);
+
 const sidebarOpen = ref(false);
+
+function signOut() {
+    router.post('/logout');
+}
 </script>
 
 <template>
@@ -66,9 +75,9 @@ const sidebarOpen = ref(false);
                                         class="-m-2.5 rounded-full p-2.5 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-hidden dark:focus-visible:ring-primary-300"
                                         @click="sidebarOpen = false"
                                     >
-                                        <span class="sr-only">{{
-                                            $t('shell.close_menu')
-                                        }}</span>
+                                        <span class="sr-only">
+                                            {{ $t('shell.close_menu') }}
+                                        </span>
                                         <FontAwesomeIcon
                                             :icon="faXmark"
                                             class="size-6 text-white"
@@ -87,7 +96,7 @@ const sidebarOpen = ref(false);
                                 </div>
                                 <nav class="flex flex-1 flex-col">
                                     <ul role="list" class="space-y-2">
-                                        <SideMenu />
+                                        <SideMenu :current-url="page.url" />
                                     </ul>
                                 </nav>
                             </div>
@@ -111,14 +120,20 @@ const sidebarOpen = ref(false);
                 </div>
                 <nav class="flex flex-1 flex-col">
                     <ul role="list" class="space-y-2">
-                        <SideMenu />
+                        <SideMenu :current-url="page.url" />
                     </ul>
                 </nav>
             </div>
         </div>
 
         <div class="lg:pl-72">
-            <TopBar @open-sidebar="sidebarOpen = true" />
+            <TopBar
+                v-if="user"
+                :name="user.name"
+                :email="user.email"
+                @open-sidebar="sidebarOpen = true"
+                @sign-out="signOut"
+            />
             <main class="py-10">
                 <div class="px-4 sm:px-6 lg:px-8">
                     <slot />

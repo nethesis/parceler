@@ -5,17 +5,21 @@ import {
     faChevronDown,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
-import { router, usePage } from '@inertiajs/vue3';
 import { NeAvatar, NeDropdown, NeTooltip } from '@nethesis/vue-components';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-const emit = defineEmits(['openSidebar']);
+const props = defineProps<{
+    name: string;
+    email: string;
+}>();
+
+const emit = defineEmits<{
+    openSidebar: [];
+    signOut: [];
+}>();
 
 const { t } = useI18n();
-const page = usePage();
-
-const user = computed(() => page.props.auth.user);
 
 const topBarButtonClasses =
     'flex rounded-full p-2.5 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-50 transition-colors duration-(--duration-small) focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-hidden dark:focus-visible:ring-primary-300';
@@ -25,7 +29,7 @@ const accountMenuOptions = computed(() => [
         id: 'signOut',
         label: t('shell.sign_out'),
         icon: faArrowRightFromBracket,
-        action: () => router.post('/logout'),
+        action: () => emit('signOut'),
     },
 ]);
 </script>
@@ -70,18 +74,13 @@ const accountMenuOptions = computed(() => [
                             "
                             class="relative"
                         >
+                            <!-- NeDropdown wraps this slot in its own button -->
                             <template #button>
-                                <button
-                                    type="button"
-                                    :class="topBarButtonClasses"
-                                >
-                                    <span class="sr-only">{{
-                                        $t('shell.account')
-                                    }}</span>
-                                    <div class="flex items-center gap-2">
+                                <span :class="topBarButtonClasses">
+                                    <span class="flex items-center gap-2">
                                         <NeAvatar
                                             size="sm"
-                                            :initials="user?.name.charAt(0)"
+                                            :initials="props.name.charAt(0)"
                                             aria-hidden="true"
                                         />
                                         <FontAwesomeIcon
@@ -89,8 +88,8 @@ const accountMenuOptions = computed(() => [
                                             class="size-3 shrink-0"
                                             aria-hidden="true"
                                         />
-                                    </div>
-                                </button>
+                                    </span>
+                                </span>
                             </template>
                             <template #menuHeader>
                                 <div
@@ -99,12 +98,12 @@ const accountMenuOptions = computed(() => [
                                     <div
                                         class="font-medium text-gray-900 dark:text-gray-100"
                                     >
-                                        {{ user?.name }}
+                                        {{ props.name }}
                                     </div>
                                     <div
                                         class="mb-1 text-gray-500 dark:text-gray-400"
                                     >
-                                        {{ user?.email }}
+                                        {{ props.email }}
                                     </div>
                                 </div>
                                 <hr

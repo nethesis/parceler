@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { faHouse } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-const page = usePage();
+const props = defineProps<{
+    currentUrl: string;
+}>();
 
-const isDashboardCurrent = computed(() => page.url.startsWith('/dashboard'));
+const isDashboardCurrent = computed(() =>
+    props.currentUrl.startsWith('/dashboard'),
+);
 </script>
 
 <template>
