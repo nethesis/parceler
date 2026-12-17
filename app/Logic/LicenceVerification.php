@@ -14,7 +14,11 @@ use function Illuminate\Support\defer;
 
 class LicenceVerification
 {
-    public function __construct(public readonly string $enterpriseEndpoint, public readonly string $communityEntrypoint) {}
+    public function __construct(
+        public readonly string $enterpriseEndpoint,
+        public readonly string $communityEntrypoint,
+        public readonly string $enterpriseMyEndpoint,
+    ) {}
 
     public function communityCheck(string $systemId, string $secret): bool
     {
@@ -70,7 +74,11 @@ class LicenceVerification
 
         Log::debug('Cache miss, sending request');
         try {
-            $this->askEnterprise($systemId, $secret);
+            if (! $this->askEnterprise($systemId, $secret)) {
+                Log::warning("My refused $systemId, not registered.");
+
+                return false;
+            }
         } catch (ConnectionException $e) {
             Log::error('Connection error: '.$e->getMessage());
 
@@ -85,24 +93,35 @@ class LicenceVerification
     }
 
     /**
-     * Asks My about the machine, caching the answer when valid.
+     * Asks My about the machine, caching the answer when valid: NETH- system keys go to the new My, the rest to the old one.
      *
      * @throws ConnectionException
      * @throws RequestException
      */
-    private function askEnterprise(string $systemId, string $secret): void
+    private function askEnterprise(string $systemId, string $secret): bool
     {
-        Http::withHeader('Authorization', 'Basic '.base64_encode($systemId.':'.$secret))
-            ->get($this->enterpriseEndpoint)
-            ->throw();
+        $request = Http::withHeader('Authorization', 'Basic '.base64_encode($systemId.':'.$secret));
+        if (str_starts_with($systemId, 'NETH-')) {
+            $response = $request->get($this->enterpriseMyEndpoint)->throw();
+            if ($response->json('data.registered') !== true) {
+                return false;
+            }
+        } else {
+            $request->get($this->enterpriseEndpoint)->throw();
+        }
         // spread over a day, so the machines verified in the same burst don't expire together
         $this->cache('enterprise', $systemId, $secret, now()->addDays(2)->addSeconds(random_int(0, 86400)));
+
+        return true;
     }
 
     private function recheckEnterprise(string $systemId, string $secret): void
     {
         try {
-            $this->askEnterprise($systemId, $secret);
+            if (! $this->askEnterprise($systemId, $secret)) {
+                Cache::forget("licence-enterprise-$systemId");
+                Log::warning("My refused $systemId, not registered.");
+            }
         } catch (ConnectionException $e) {
             Log::error('Connection error: '.$e->getMessage());
         } catch (RequestException $e) {

@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Http;
 use function Pest\Laravel\travel;
 
 beforeEach(function () {
-    $this->licenceVerification = new LicenceVerification('http://127.0.0.1/enterprise', 'http://127.0.0.1/community');
+    $this->licenceVerification = new LicenceVerification('http://127.0.0.1/enterprise', 'http://127.0.0.1/community', 'http://127.0.0.1/enterprise-my');
     $this->systemId = fake()->uuid();
     $this->secret = fake()->password();
 });
@@ -75,6 +75,26 @@ describe('enterprise licence verification', function () {
         $this->licenceVerification->communityCheck($this->systemId, $this->secret);
 
         expect($this->licenceVerification->enterpriseCheck($this->systemId, $this->secret))->toBeFalse();
+    });
+
+    it('verifies a NETH- system key on the new My', function () {
+        Http::fake(['http://127.0.0.1/enterprise-my' => Http::response(['data' => ['registered' => true]])]);
+
+        expect($this->licenceVerification->enterpriseCheck('NETH-4B6B-ACFB-F7BF-40CB', $this->secret))->toBeTrue();
+
+        Http::assertSent(function ($request) {
+            return $request->url() === 'http://127.0.0.1/enterprise-my'
+                && $request->hasHeader('Authorization', 'Basic '.base64_encode('NETH-4B6B-ACFB-F7BF-40CB:'.$this->secret));
+        });
+    });
+
+    it('refuses a NETH- system key the new My does not report as registered', function () {
+        Http::fake(['http://127.0.0.1/enterprise-my' => Http::response(['data' => ['registered' => false]])]);
+
+        expect($this->licenceVerification->enterpriseCheck('NETH-4B6B-ACFB-F7BF-40CB', $this->secret))->toBeFalse()
+            ->and($this->licenceVerification->enterpriseCheck('NETH-4B6B-ACFB-F7BF-40CB', $this->secret))->toBeFalse();
+
+        Http::assertSentCount(2);
     });
 
     it('can handle upstream server exceptions', function () {

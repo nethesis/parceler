@@ -7,6 +7,8 @@ return [
      */
     'endpoints' => [
         'enterprise' => env('ENTERPRISE_ENDPOINT', 'https://my.nethesis.it/auth'),
+        // Machines migrated to the new My, identified by their NETH- system key
+        'enterprise_my' => env('ENTERPRISE_MY_ENDPOINT', 'https://proxy.my.nethesis.it/collect/api/systems/info'),
         'community' => env('COMMUNITY_ENDPOINT', 'https://my.nethserver.com/api/machine/info'),
     ],
 

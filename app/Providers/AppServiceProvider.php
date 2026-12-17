@@ -19,7 +19,11 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(LicenceVerification::class, function () {
-            return new LicenceVerification(config('repositories.endpoints.enterprise'), config('repositories.endpoints.community'));
+            return new LicenceVerification(
+                config('repositories.endpoints.enterprise'),
+                config('repositories.endpoints.community'),
+                config('repositories.endpoints.enterprise_my'),
+            );
         });
         $this->app->singleton(NetifydLicenseRepository::class, function () {
             return new NetifydLicenseRepository(config('netifyd.endpoint'), config('netifyd.api-key'));
