@@ -8,6 +8,8 @@ CLAUDE.md
 .claude
 /.eslintcache
 /.vitest/
+/tests/Browser/Screenshots/
+/tests/Browser/Traces/
 
 # Created by https://www.toptal.com/developers/gitignore/api/linux,laravel,visualstudiocode,phpstorm+all
 # Edit at https://www.toptal.com/developers/gitignore?templates=linux,laravel,visualstudiocode,phpstorm+all

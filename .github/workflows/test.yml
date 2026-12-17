@@ -35,6 +35,39 @@ jobs:
       - run: composer setup
       - run: vendor/bin/pest --ci --parallel
 
+  browser:
+    name: Browser
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          extensions: redis, opentelemetry
+          tools: composer:v2
+          coverage: none
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+      - uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - run: composer setup
+      - run: npx playwright install --with-deps chromium
+      - run: vendor/bin/pest --ci --testsuite=Browser --trace
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: browser-tests
+          path: |
+            tests/Browser/Screenshots
+            tests/Browser/Traces
+
   vitest:
     name: Vitest
     runs-on: ubuntu-26.04
