@@ -20,30 +20,10 @@ COPY --chmod=777 containers/php/entrypoint.sh /usr/local/sbin/entrypoint
 ENTRYPOINT ["entrypoint"]
 CMD ["php-fpm"]
 
-
-FROM base AS development
-RUN apk add --no-cache \
-        git \
-        shadow \
-        sudo \
-    && install-php-extensions xdebug \
-    && mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini" \
-    && echo "ALL ALL=(ALL:ALL) NOPASSWD: ALL" > "/etc/sudoers.d/password_less_sudo"
-ARG UID
-ARG GID
-RUN usermod -u "$UID" -s /bin/bash www-data \
-    && groupmod -g "$GID" www-data
-ENV XDEBUG_MODE=develop,debug,coverage,profile
-ENV XDEBUG_CONFIG="client_host=host.docker.internal"
-USER www-data
-
 FROM base AS vendor
 COPY composer.json .
 COPY composer.lock .
 RUN composer install --no-dev --no-scripts --no-cache --ignore-platform-reqs
-
-FROM vendor AS vendor_dev
-RUN composer install --no-scripts --no-cache --ignore-platform-reqs
 
 FROM base AS production
 RUN install-php-extensions opcache \
@@ -71,27 +51,3 @@ RUN composer check-platform-reqs \
     && rm /usr/local/bin/composer \
     && rm /usr/local/sbin/install-php-extensions
 VOLUME ["/var/www/html/storage"]
-
-FROM base AS testing
-RUN install-php-extensions xdebug
-COPY --from=vendor_dev /var/www/html/composer.json .
-COPY --from=vendor_dev /var/www/html/composer.lock .
-COPY --from=vendor_dev /var/www/html/vendor vendor
-COPY app app
-COPY bootstrap bootstrap
-COPY config config
-COPY database database
-COPY public public
-COPY resources resources
-COPY routes routes
-COPY --chown=www-data:www-data storage storage
-COPY tests tests
-COPY artisan .
-COPY phpunit.xml .
-COPY .env.example .env.testing
-RUN composer check-platform-reqs \
-    && composer dump-autoload --optimize \
-    && php artisan key:generate --env=testing
-USER www-data
-ENV CI=true
-CMD ["./vendor/bin/pest", "--parallel"]

@@ -6,6 +6,7 @@ use App\Logic\LicenceVerification;
 use App\Logic\NetifydCatalogRepository;
 use App\Logic\NetifydLicenseRepository;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\ServiceProvider;
@@ -35,6 +36,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // Needed by the OpenTelemetry Laravel instrumentation to trace redis commands
         Redis::enableEvents();
+
+        DevCommands::register('docker compose up redis', 'redis');
+        DevCommands::artisan('schedule:work', 'scheduler');
 
         RateLimiter::for('netifyd', function (): Limit {
             $hour = now()->hour;

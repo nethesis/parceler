@@ -47,6 +47,18 @@ describe('valid licence provided', function () {
             ->assertHeader('Content-Type', '');
     });
 
+    it('serves a mirrored file directly in local', function () {
+        app()->detectEnvironment(fn () => 'local');
+        $snapshot = Release::factory()->complete()->for(Snapshot::factory()->state(['repository' => 'nethsecurity']))->create()->snapshot;
+        Storage::fake('snapshots')->put("$snapshot->path/8.9.0/packages/x86_64/base/packages.adb", 'index');
+
+        withBasicAuth(fake()->uuid(), '')
+            ->get('/repository/community/nethsecurity/8.9.0/packages/x86_64/base/packages.adb')
+            ->assertOk()
+            ->assertHeaderMissing('X-Accel-Redirect')
+            ->assertStreamedContent('index');
+    });
+
     it('serves the snapshot of the machine ticket', function (int $ticket, string $expected) {
         $complete = Release::factory()->complete()->for(Snapshot::factory()->state(['repository' => 'nethsecurity']))->create();
         $rolling = Release::factory()->for(Snapshot::factory()->state(['repository' => 'nethsecurity']))->create(['percentage' => 5]);

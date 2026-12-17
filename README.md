@@ -23,6 +23,8 @@ Snapshots are stored in `storage/app/private/snapshots`, a local shared storage 
 
 Renovate is configured to run and auto-merge minor release of the software in this repo. A lockfile maintenance is being made once a month. Security PRs are opened and closed by Renovate and they ignore every scheduling provided.
 
+The PHP image in `containers/php/Dockerfile` and `.php-version` are bumped together in the same PR, CI picks its PHP version from `.php-version`.
+
 ## Application Behavior
 
 Repositories are mirrored from the public bucket the packages are published to. A pull lists the bucket, and only when
@@ -83,73 +85,49 @@ sequenceDiagram
 
 ### Prerequisites
 
-- [Docker](https://docs.docker.com/engine/)
-- [Docker Compose](https://docs.docker.com/compose/)
+- PHP (the exact version is in `.php-version`) with the `redis` and `opentelemetry` extensions, and
+  [Composer](https://getcomposer.org/)
+- Node.js (the exact version is in `.nvmrc`) with npm
+- [Docker](https://docs.docker.com/engine/) with [Compose](https://docs.docker.com/compose/), for Redis
 
-`Podman` and `Podman Compose` can be used as an alternative to Docker and Docker Compose, however no deep testing has
-been done with these tools.
+Every extension required in `composer.json` must be installed in the system PHP.
 
-### Environment
+### Setup
 
-Copy the `.env.example` file to `.env` and edit the entries as needed.
+```bash
+composer setup
+```
+
+This installs the dependencies, creates `.env` from `.env.example`, starts Redis with `docker compose`, runs the
+migrations and builds the frontend.
 
 Most of the environment variables are self-explanatory, and there's no need to change their defaults unless explicitly
-told so.
-However, there are a few that you might want to change:
+told so. However, there are a few that you might want to change:
 
-- `APP_TIMEZONE`: The timezone to use for the app. Even if the container inherits the host's timezone, it's recommended
-  to set this value to avoid any issues. Pulls run at midnight, releases step forward at 02:00 and snapshots are pruned
-  at 23:00 of this timezone.
-- `UID`: The user ID for the development environment, set this before running any other command, if this value changes
-  you will need to run the command under [Build images](#build-images) again.
-- `GID`: The group ID for the development environment, set this before running any other command, if this value changes
-  you will need to run the command under [Build images](#build-images) again. `nginx` joins this group to read the
-  snapshots.
+- `APP_TIMEZONE`: The timezone to use for the app. Pulls run at midnight, releases step forward at 02:00 and snapshots
+  are pruned at 23:00 of this timezone.
 
 The public bucket defaults to the NethSecurity one, it can be changed with `UPSTREAM_BUCKET`, `UPSTREAM_ENDPOINT`,
 `UPSTREAM_REGION` and `UPSTREAM_URL` (the public address files not mirrored are redirected to).
 
-### Build images
-
-To build the development images, you just run the following command:
-
-```bash
-docker compose build
-```
-
-### Setup development environment
-
-Now we just miss a few steps that will need to be run **only once**:
-
-```bash
-docker compose run --rm php php artisan key:generate
-```
-
 ### Running the development server
 
-You're almost there! Run the following command to start up all the needed services:
-
 ```bash
-docker compose up
+composer dev
 ```
 
-You can find the app running at `http://localhost:8080`.
+This starts Redis, the server, the queue, the scheduler and Vite. You can find the app running at
+`http://localhost:8000`.
 
-### Running commands
-
-To run any commands inside the development environment, you need to get to the shell using:
-
-```bash
-docker compose exec php bash
-```
+Beware, there's no nginx in development: with `APP_ENV=local` the snapshot files are sent by Laravel itself instead of
+through `X-Accel-Redirect`.
 
 ### Running tests
 
-Software is being tested using PestPHP. To run the tests, you can use the provided command inside the development
-environment:
+Software is being tested using PestPHP:
 
 ```bash
-php artisan test
+composer test
 ```
 
 ## Build

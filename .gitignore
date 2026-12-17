@@ -1,4 +1,4 @@
-docker-compose.override.yml
+compose.override.yaml
 .github/skills/*
 .github/copilot-instructions.md
 AGENTS.md
