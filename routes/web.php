@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ReleaseController;
 use App\Http\Controllers\RepositoryController;
 use App\Http\Middleware\CommunityLicenceCheck;
 use App\Http\Middleware\EnterpriseLicenceCheck;
@@ -14,7 +15,10 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::inertia('/', 'Welcome');
 
-Route::inertia('/dashboard', 'Dashboard')->middleware('auth')->name('dashboard');
+Route::middleware('auth')->group(function () {
+    Route::inertia('/dashboard', 'Dashboard')->name('dashboard');
+    Route::get('/releases', [ReleaseController::class, 'index'])->name('releases');
+});
 
 Route::middleware(ForceBasicAuth::class)->withoutMiddleware([
     EncryptCookies::class,

@@ -1,0 +1,36 @@
+<?php
+
+use App\Models\Release;
+use App\Models\User;
+use App\ReleaseState;
+
+use function Pest\Laravel\actingAs;
+
+it('filters the past releases by status and resets the filter', function () {
+    Release::factory()->create(['percentage' => 25, 'state' => ReleaseState::ROLLED_BACK]);
+    Release::factory()->complete()->count(2)->create(['repository' => 'nethsecurity']);
+    actingAs(User::factory()->create());
+
+    visit('/releases')
+        ->assertSee('25%')
+        ->assertSee('100%')
+        ->click('Open filter')
+        ->click('label:has-text("Rolled back")')
+        ->assertSee('1 - 1 of 1')
+        ->assertDontSee('100%')
+        ->click('Reset filters')
+        ->assertSee('1 - 2 of 2')
+        ->assertSee('100%')
+        ->assertNoSmoke();
+});
+
+it('stays on the page the url points to', function () {
+    Release::factory()->complete()->count(12)->create(['repository' => 'nethsecurity']);
+    actingAs(User::factory()->create());
+
+    visit('/releases?page=2')
+        ->assertSee('11 - 11 of 11')
+        ->wait(1)
+        ->assertSee('11 - 11 of 11')
+        ->assertQueryStringMissing('per_page');
+});

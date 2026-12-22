@@ -1,6 +1,18 @@
 {
     "common": {
-        "product_name": "Parceler"
+        "product_name": "Parceler",
+        "clear_selection": "Clear selection",
+        "open_filter": "Open filter",
+        "no_options": "No options",
+        "more_options_hidden": "Continue typing to show more options",
+        "clear_search": "Clear search",
+        "reset_filters": "Reset filters",
+        "try_changing_filters": "Try changing your search filters.",
+        "previous_page": "Go to previous page",
+        "next_page": "Go to next page",
+        "pagination": "Pagination",
+        "range_of_total": "of",
+        "page_size": "Show"
     },
     "login": {
         "title": "Sign in",
@@ -22,5 +34,23 @@
     },
     "dashboard": {
         "title": "Dashboard"
+    },
+    "releases": {
+        "title": "Releases",
+        "description": "List of past releases, including status and machines reached.",
+        "past_releases": "Past releases",
+        "pull_date": "Pull date",
+        "status": "Status",
+        "machines_reached": "Machines reached",
+        "ended": "Ended",
+        "status_complete": "Complete",
+        "status_rolled_back": "Rolled back",
+        "status_overridden": "Overridden",
+        "status_replaced": "Replaced",
+        "last_7_days": "Last 7 days",
+        "last_30_days": "Last 30 days",
+        "no_past_releases": "No past releases yet",
+        "no_past_releases_description": "A release appears here once a newer one takes its place.",
+        "no_past_releases_found": "No past releases found"
     }
 }

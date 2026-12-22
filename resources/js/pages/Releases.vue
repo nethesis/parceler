@@ -1,0 +1,58 @@
+<script setup lang="ts">
+import { Head, router } from '@inertiajs/vue3';
+import { NeHeading } from '@nethesis/vue-components';
+
+import PastReleases, {
+    type PastRelease,
+    type PastReleaseFilters,
+} from '@/components/releases/PastReleases.vue';
+import AppShell from '@/components/shell/AppShell.vue';
+
+defineOptions({ layout: AppShell });
+
+const props = defineProps<{
+    releases: {
+        data: PastRelease[];
+        total: number;
+        current_page: number;
+        per_page: number;
+    };
+    filters: PastReleaseFilters;
+}>();
+
+function load(filters: PastReleaseFilters, perPage: number, page: number) {
+    router.get(
+        '/releases',
+        {
+            statuses: filters.statuses,
+            from: filters.from ?? undefined,
+            to: filters.to ?? undefined,
+            per_page: perPage === 10 ? undefined : perPage,
+            page: page === 1 ? undefined : page,
+        },
+        { preserveState: true, preserveScroll: true, replace: true },
+    );
+}
+</script>
+
+<template>
+    <div>
+        <Head :title="$t('releases.title')" />
+        <NeHeading tag="h3" class="mb-2">{{ $t('releases.title') }}</NeHeading>
+        <p class="mb-8 max-w-2xl text-tertiary-neutral">
+            {{ $t('releases.description') }}
+        </p>
+        <PastReleases
+            :releases="props.releases.data"
+            :total="props.releases.total"
+            :current-page="props.releases.current_page"
+            :page-size="props.releases.per_page"
+            :filters="props.filters"
+            @filter="(filters) => load(filters, props.releases.per_page, 1)"
+            @select-page="
+                (page) => load(props.filters, props.releases.per_page, page)
+            "
+            @select-page-size="(pageSize) => load(props.filters, pageSize, 1)"
+        />
+    </div>
+</template>
