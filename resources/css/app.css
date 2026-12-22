@@ -13,6 +13,7 @@
     --elevation-0: var(--color-white);
     --elevation-1: var(--color-gray-50);
     --text-color-primary-neutral: var(--color-gray-900);
+    --text-color-secondary-neutral: var(--color-gray-700);
     --text-color-tertiary-neutral: var(--color-gray-600);
 
     --duration-small: 200ms;
@@ -30,6 +31,7 @@
             --elevation-0: var(--color-gray-950);
             --elevation-1: var(--color-gray-900);
             --text-color-primary-neutral: var(--color-gray-50);
+            --text-color-secondary-neutral: var(--color-gray-200);
             --text-color-tertiary-neutral: var(--color-gray-400);
         }
     }

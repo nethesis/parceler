@@ -33,7 +33,18 @@
         "sign_out": "Sign out"
     },
     "dashboard": {
-        "title": "Dashboard"
+        "title": "Dashboard",
+        "welcome": "Welcome, {name}",
+        "go_to_releases": "Go to @:{'releases.title'}",
+        "no_releases": "No releases yet.",
+        "next_step": "Next step",
+        "next_step_description": "Machines reached from {date}.",
+        "next_step_starts_waiting": "The waiting release starts on {date}.",
+        "next_step_held": "Paused while the release is held.",
+        "no_next_step": "No step scheduled.",
+        "waiting_release": "Waiting release",
+        "waiting_release_description": "Pulled on {date}.",
+        "no_waiting_release": "No release waiting."
     },
     "releases": {
         "title": "Releases",
