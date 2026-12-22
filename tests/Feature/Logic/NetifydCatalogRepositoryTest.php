@@ -3,8 +3,11 @@
 use App\Logic\NetifydCatalogRepository;
 use Carbon\Carbon;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+
+use function Pest\Laravel\travel;
 
 beforeEach(function () {
     $this->repository = new NetifydCatalogRepository('http://127.0.0.1', 'api-key');
@@ -14,6 +17,7 @@ describe('applications catalog', function () {
     it('returns cached data without making an http request', function () {
         $cached = ['data' => [['id' => 1, 'label' => 'WhatsApp']]];
         Cache::shouldReceive('get')->with('netifyd-applications-catalog')->andReturn($cached['data']);
+        Cache::shouldReceive('add')->andReturnFalse();
 
         Http::fake();
 
@@ -22,7 +26,7 @@ describe('applications catalog', function () {
         Http::assertNothingSent();
     });
 
-    it('fetches from netifyd and caches for 12 hours on cache miss', function () {
+    it('fetches from netifyd and caches the answer on cache miss', function () {
         $data = ['data' => [['id' => 1, 'label' => 'WhatsApp']]];
         Cache::spy();
 
@@ -52,6 +56,7 @@ describe('applications categories', function () {
     it('returns cached data without making an http request', function () {
         $cached = ['data' => [['id' => 1, 'tag' => 'messaging', 'label' => 'Messaging']]];
         Cache::shouldReceive('get')->with('netifyd-applications-categories')->andReturn($cached['data']);
+        Cache::shouldReceive('add')->andReturnFalse();
 
         Http::fake();
 
@@ -60,7 +65,7 @@ describe('applications categories', function () {
         Http::assertNothingSent();
     });
 
-    it('fetches from netifyd and caches for 12 hours on cache miss', function () {
+    it('fetches from netifyd and caches the answer on cache miss', function () {
         $data = ['data' => [['id' => 1, 'tag' => 'messaging', 'label' => 'Messaging']]];
         Cache::spy();
 
@@ -90,6 +95,7 @@ describe('protocols catalog', function () {
     it('returns cached data without making an http request', function () {
         $cached = ['data' => [['id' => 96, 'label' => 'TFTP']]];
         Cache::shouldReceive('get')->with('netifyd-protocols-catalog')->andReturn($cached['data']);
+        Cache::shouldReceive('add')->andReturnFalse();
 
         Http::fake();
 
@@ -98,7 +104,7 @@ describe('protocols catalog', function () {
         Http::assertNothingSent();
     });
 
-    it('fetches from netifyd and caches for 12 hours on cache miss', function () {
+    it('fetches from netifyd and caches the answer on cache miss', function () {
         $data = ['data' => [['id' => 96, 'label' => 'TFTP']]];
         Cache::spy();
 
@@ -128,6 +134,7 @@ describe('protocols categories', function () {
     it('returns cached data without making an http request', function () {
         $cached = ['data' => [['id' => 4, 'tag' => 'file-server', 'label' => 'File Server']]];
         Cache::shouldReceive('get')->with('netifyd-protocols-categories')->andReturn($cached['data']);
+        Cache::shouldReceive('add')->andReturnFalse();
 
         Http::fake();
 
@@ -136,7 +143,7 @@ describe('protocols categories', function () {
         Http::assertNothingSent();
     });
 
-    it('fetches from netifyd and caches for 12 hours on cache miss', function () {
+    it('fetches from netifyd and caches the answer on cache miss', function () {
         $data = ['data' => [['id' => 4, 'tag' => 'file-server', 'label' => 'File Server']]];
         Cache::spy();
 
@@ -160,4 +167,52 @@ describe('protocols categories', function () {
 
         $this->repository->protocolsCategories();
     })->throws('Could not fetch protocols/categories from netifyd:');
+});
+
+describe('background refresh', function () {
+    beforeEach(function () {
+        $this->url = 'http://127.0.0.1/api/v2/integrator/applications/catalog*';
+        $this->old = [['id' => 1, 'label' => 'WhatsApp']];
+        $this->new = [['id' => 2, 'label' => 'Telegram']];
+    });
+
+    it('answers with the old catalog and refreshes it once after 12 hours', function () {
+        $this->withoutDefer();
+        Http::fake([$this->url => Http::sequence()->push(['data' => $this->old])->push(['data' => $this->new])]);
+        $this->repository->applicationsCatalog();
+        travel(11)->hours();
+        $this->repository->applicationsCatalog();
+        Http::assertSentCount(1);
+
+        travel(2)->hours();
+
+        expect($this->repository->applicationsCatalog())->toBe($this->old)
+            ->and($this->repository->applicationsCatalog())->toBe($this->new);
+        Http::assertSentCount(2);
+    });
+
+    it('keeps the old catalog when the refresh fails and tries again after 10 minutes', function (Closure $failure) {
+        Http::fake([$this->url => Http::sequence()
+            ->push(['data' => $this->old])
+            ->pushResponse($failure())
+            ->push(['data' => $this->new])]);
+        $this->repository->applicationsCatalog();
+        travel(13)->hours();
+
+        $this->repository->applicationsCatalog();
+        app(DeferredCallbackCollection::class)->invoke();
+        expect($this->repository->applicationsCatalog())->toBe($this->old);
+        app(DeferredCallbackCollection::class)->invoke();
+        Http::assertSentCount(2);
+
+        travel(11)->minutes();
+
+        expect($this->repository->applicationsCatalog())->toBe($this->old);
+        app(DeferredCallbackCollection::class)->invoke();
+        expect($this->repository->applicationsCatalog())->toBe($this->new);
+        Http::assertSentCount(3);
+    })->with([
+        'server error' => [fn () => Http::response([], 500)],
+        'empty response' => [fn () => Http::response(['data' => []])],
+    ]);
 });
