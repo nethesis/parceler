@@ -10,7 +10,7 @@ it('signs in, lands on the dashboard and signs out', function () {
         ->fill('input[type=email]', $user->email)
         ->fill('input[type=password]', 'password')
         ->click('button[type=submit]')
-        ->waitForText('Dashboard')
+        ->assertSee('Dashboard')
         ->assertPathIs('/dashboard')
         ->assertNoSmoke()
         // Before the screenshot, which swaps every font for Arial
@@ -28,7 +28,7 @@ it('shows the server error on a wrong password', function () {
         ->fill('input[type=email]', $user->email)
         ->fill('input[type=password]', 'wrong-password')
         ->click('button[type=submit]')
-        ->waitForText('Cannot sign in')
+        ->assertSee('Cannot sign in')
         ->assertSee('These credentials do not match our records.')
         ->assertPathIs('/login');
 });
