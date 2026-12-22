@@ -31,6 +31,7 @@
         "vue-i18n": "^11.5.2"
     },
     "devDependencies": {
+        "@laravel/multiplex": "^0.4.6",
         "@tsconfig/node26": "^26.0.2",
         "@types/node": "^26.6.6",
         "@vitest/browser-playwright": "5.1.2",
