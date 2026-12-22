@@ -2,6 +2,9 @@
 import { Head, router } from '@inertiajs/vue3';
 import { NeHeading } from '@nethesis/vue-components';
 
+import LatestRollout, {
+    type Rollout,
+} from '@/components/releases/LatestRollout.vue';
 import PastReleases, {
     type PastRelease,
     type PastReleaseFilters,
@@ -18,6 +21,7 @@ const props = defineProps<{
         per_page: number;
     };
     filters: PastReleaseFilters;
+    rollout: Rollout | null;
 }>();
 
 function load(filters: PastReleaseFilters, perPage: number, page: number) {
@@ -42,6 +46,11 @@ function load(filters: PastReleaseFilters, perPage: number, page: number) {
         <p class="mb-8 max-w-2xl text-tertiary-neutral">
             {{ $t('releases.description') }}
         </p>
+        <LatestRollout
+            v-if="props.rollout"
+            :rollout="props.rollout"
+            class="mb-6"
+        />
         <PastReleases
             :releases="props.releases.data"
             :total="props.releases.total"

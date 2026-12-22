@@ -22,6 +22,8 @@
         "@inertiajs/vue3": "^3.0.0",
         "@nethesis/vue-components": "^3.16.0",
         "@tailwindcss/vite": "^4.1.11",
+        "@unovis/ts": "^1.9.0",
+        "@unovis/vue": "^1.9.0",
         "@vitejs/plugin-vue": "^6.0.0",
         "laravel-vite-plugin": "^3.1",
         "tailwindcss": "^4.1.1",

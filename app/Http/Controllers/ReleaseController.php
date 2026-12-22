@@ -8,18 +8,21 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ListReleasesRequest;
+use App\Models\Release;
+use App\Models\ReleaseChange;
 use App\Models\Snapshot;
 use App\PastReleaseStatus;
 use App\ReleaseState;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ReleaseController extends Controller
 {
     /**
-     * Lists the past releases, newest first.
+     * Lists the past releases, newest first, with the progress of the latest rollout.
      */
     public function index(ListReleasesRequest $request): Response
     {
@@ -47,7 +50,44 @@ class ReleaseController extends Controller
                 'per_page' => $releases->perPage(),
             ],
             'filters' => ['statuses' => $statuses, 'from' => $from, 'to' => $to],
+            'rollout' => $this->latestRollout(),
         ]);
+    }
+
+    /**
+     * The rollout in progress, or the last one when nothing is rolling out.
+     *
+     * @return array{pulled_at: string, status: ReleaseState, percentage: int, steps: Collection<int, array{percentage: int, reached_at: string|null}>}|null
+     */
+    private function latestRollout(): ?array
+    {
+        $release = Release::query()
+            ->with('snapshot')
+            ->where('state', '!=', ReleaseState::WAITING)
+            ->latest('snapshot_id')
+            ->first();
+        if (! $release) {
+            return null;
+        }
+
+        $changes = $release->snapshot->releaseChanges()->where('percentage', '>', 0)->oldest('id')->get();
+        // a release can also be pushed to a percentage that isn't one of the configured steps
+        $steps = collect(config("repositories.repositories.$release->repository.rollout.steps"))
+            ->merge($changes->pluck('percentage'))
+            ->push(100)
+            ->unique()
+            ->sort()
+            ->values();
+
+        return [
+            'pulled_at' => $release->snapshot->started_at->format('Y-m-d\TH:i:s'),
+            'status' => $release->state,
+            'percentage' => $release->percentage,
+            'steps' => $steps->map(fn (int $step): array => [
+                'percentage' => $step,
+                'reached_at' => $changes->first(fn (ReleaseChange $change): bool => $change->percentage >= $step)?->created_at->format('Y-m-d\TH:i:s'),
+            ]),
+        ];
     }
 
     /**

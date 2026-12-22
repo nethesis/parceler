@@ -38,3 +38,18 @@
         @apply elevation-1 text-primary-neutral;
     }
 }
+
+/* Unovis theme, for the container of every chart */
+@utility chart {
+    --vis-font-family: var(--default-font-family);
+    --vis-color0: var(--color-primary-700);
+    --vis-axis-tick-label-color: var(--text-color-tertiary-neutral);
+    --vis-axis-tick-color: var(--color-gray-300);
+    --chart-track-color: var(--color-gray-300);
+
+    @variant dark {
+        --vis-color0: var(--color-primary-500);
+        --vis-axis-tick-color: var(--color-gray-600);
+        --chart-track-color: var(--color-gray-600);
+    }
+}

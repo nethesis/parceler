@@ -126,3 +126,50 @@ it('rejects invalid filters', function (string $query, string $field) {
     'malformed date' => ['from=yesterday', 'from'],
     'unlisted page size' => ['per_page=1000', 'per_page'],
 ]);
+
+it('returns the progress of the rollout, whatever the filters', function () {
+    releaseHistory();
+
+    actingAs(User::factory()->create())->get('/releases?statuses[]=complete&to=2026-12-01')->assertInertia(fn (Assert $page) => $page
+        ->where('rollout', [
+            'pulled_at' => '2026-12-09T00:00:00',
+            'status' => 'rolling',
+            'percentage' => 5,
+            'steps' => [
+                ['percentage' => 5, 'reached_at' => '2026-12-09T02:00:00'],
+                ['percentage' => 10, 'reached_at' => null],
+                ['percentage' => 25, 'reached_at' => null],
+                ['percentage' => 50, 'reached_at' => null],
+                ['percentage' => 100, 'reached_at' => null],
+            ],
+        ]));
+});
+
+it('adds a step for a release pushed to another percentage, reaching the ones it skipped', function () {
+    releaseHistory();
+    runAt('2026-12-11 10:00', 'release:push nethsecurity 30');
+
+    actingAs(User::factory()->create())->get('/releases')->assertInertia(fn (Assert $page) => $page
+        ->where('rollout.steps', fn ($steps) => $steps->pluck('reached_at', 'percentage')->all() === [
+            5 => '2026-12-09T02:00:00',
+            10 => '2026-12-11T10:00:00',
+            25 => '2026-12-11T10:00:00',
+            30 => '2026-12-11T10:00:00',
+            50 => null,
+            100 => null,
+        ]));
+});
+
+it('returns the last rollout when nothing is rolling out', function () {
+    releaseHistory();
+    runAt('2026-12-11 10:00', 'release:rollback nethsecurity');
+
+    actingAs(User::factory()->create())->get('/releases')->assertInertia(fn (Assert $page) => $page
+        ->where('rollout.pulled_at', '2026-12-09T00:00:00')
+        ->where('rollout.status', 'rolled_back')
+        ->where('rollout.percentage', 5));
+});
+
+it('returns no rollout before the first release', function () {
+    actingAs(User::factory()->create())->get('/releases')->assertInertia(fn (Assert $page) => $page->where('rollout', null));
+});

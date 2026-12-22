@@ -12,15 +12,15 @@ it('filters the past releases by status and resets the filter', function () {
     actingAs(User::factory()->create());
 
     visit('/releases')
-        ->assertSee('25%')
-        ->assertSee('100%')
+        ->assertSeeIn('[role=grid]', '25%')
+        ->assertSeeIn('[role=grid]', '100%')
         ->click('Open filter')
         ->click('label:has-text("Rolled back")')
         ->assertSee('1 - 1 of 1')
-        ->assertDontSee('100%')
+        ->assertDontSeeIn('[role=grid]', '100%')
         ->click('Reset filters')
         ->assertSee('1 - 2 of 2')
-        ->assertSee('100%')
+        ->assertSeeIn('[role=grid]', '100%')
         ->assertNoSmoke();
 });
 
