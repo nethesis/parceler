@@ -2,9 +2,9 @@
 
 namespace App\Providers;
 
-use App\Logic\LicenceVerification;
-use App\Logic\NetifydCatalogRepository;
-use App\Logic\NetifydLicenseRepository;
+use App\Services\LicenceVerification;
+use App\Services\NetifydCatalogRepository;
+use App\Services\NetifydLicenseRepository;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Support\Facades\RateLimiter;

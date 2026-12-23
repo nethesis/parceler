@@ -1,9 +1,9 @@
 <?php
 
-use App\Logic\LicenceVerification;
 use App\Models\Release;
 use App\Models\Snapshot;
 use App\Models\TicketOverride;
+use App\Services\LicenceVerification;
 use Illuminate\Support\Facades\Storage;
 use Mockery\MockInterface;
 

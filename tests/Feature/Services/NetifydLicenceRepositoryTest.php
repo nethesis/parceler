@@ -1,7 +1,7 @@
 <?php
 
-use App\Logic\NetifydLicenseRepository;
 use App\NetifydLicenseType;
+use App\Services\NetifydLicenseRepository;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Logic\NetifydCatalogRepository;
+use App\Services\NetifydCatalogRepository;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Response;

@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Logic\LicenceVerification;
+use App\Services\LicenceVerification;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;

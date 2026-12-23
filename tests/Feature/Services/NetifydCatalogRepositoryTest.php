@@ -1,6 +1,6 @@
 <?php
 
-use App\Logic\NetifydCatalogRepository;
+use App\Services\NetifydCatalogRepository;
 use Carbon\Carbon;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Defer\DeferredCallbackCollection;

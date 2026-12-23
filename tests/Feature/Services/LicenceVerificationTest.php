@@ -1,6 +1,6 @@
 <?php
 
-use App\Logic\LicenceVerification;
+use App\Services\LicenceVerification;
 use Illuminate\Support\Facades\Http;
 
 use function Pest\Laravel\travel;

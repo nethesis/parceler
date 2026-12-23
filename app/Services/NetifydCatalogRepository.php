@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Logic;
+namespace App\Services;
 
 use Exception;
 use Illuminate\Http\Client\ConnectionException;

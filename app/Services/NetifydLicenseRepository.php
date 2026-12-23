@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Logic;
+namespace App\Services;
 
 use App\Entitlements;
 use App\NetifydLicenseType;

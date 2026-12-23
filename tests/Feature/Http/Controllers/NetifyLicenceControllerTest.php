@@ -1,8 +1,8 @@
 <?php
 
-use App\Logic\LicenceVerification;
-use App\Logic\NetifydLicenseRepository;
 use App\NetifydLicenseType;
+use App\Services\LicenceVerification;
+use App\Services\NetifydLicenseRepository;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Mockery\MockInterface;

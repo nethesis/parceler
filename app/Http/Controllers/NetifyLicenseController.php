@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Logic\NetifydLicenseRepository;
 use App\NetifydLicenseType;
+use App\Services\NetifydLicenseRepository;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\JsonResponse;
