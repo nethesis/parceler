@@ -17,7 +17,7 @@ enum NetifydLicenseType: string
         };
 
         $suffix = config('netifyd.license-suffix');
-        if ($suffix != null) {
+        if (! empty($suffix)) {
             $label .= ' '.$suffix;
         }
 

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Storage;
 use Mockery\MockInterface;
 
 use function Pest\Laravel\get;
+use function Pest\Laravel\partialMock;
 use function Pest\Laravel\withBasicAuth;
 
 beforeEach(function () {
@@ -30,7 +31,7 @@ it('cannot access route without base auth', function () {
 
 describe('valid licence provided', function () {
     beforeEach(function () {
-        $this->mock(LicenceVerification::class, function (MockInterface $mock) {
+        partialMock(LicenceVerification::class, function (MockInterface $mock) {
             $mock->shouldReceive('communityCheck', 'enterpriseCheck')
                 ->andReturnTrue();
         });
@@ -112,7 +113,7 @@ describe('valid licence provided', function () {
 });
 
 it('unauthorized if licence check fails', function () {
-    $this->mock(LicenceVerification::class, function (MockInterface $mock) {
+    partialMock(LicenceVerification::class, function (MockInterface $mock) {
         $mock->shouldReceive('communityCheck', 'enterpriseCheck')
             ->andReturnFalse();
     });

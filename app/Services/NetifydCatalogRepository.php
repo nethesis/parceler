@@ -62,7 +62,7 @@ class NetifydCatalogRepository
     private function fetch(string $path, string $cacheKey): array
     {
         $cached = Cache::get($cacheKey);
-        if ($cached != null) {
+        if (! is_null($cached)) {
             // answer now, a single request asks Netify again once the response is sent, every 10 minutes until it succeeds
             if (Cache::add("$cacheKey-checked", true, now()->addMinutes(10))) {
                 defer(fn () => $this->askNetify($path, $cacheKey));

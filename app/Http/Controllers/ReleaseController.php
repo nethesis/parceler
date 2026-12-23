@@ -7,15 +7,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\ListReleasesRequest;
 use App\Models\Release;
 use App\Models\ReleaseChange;
 use App\Models\Snapshot;
 use App\PastReleaseStatus;
 use App\ReleaseState;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,11 +25,18 @@ class ReleaseController extends Controller
     /**
      * Lists the past releases, newest first, with the progress of the latest rollout.
      */
-    public function index(ListReleasesRequest $request): Response
+    public function index(Request $request): Response
     {
-        $statuses = $request->validated('statuses', []);
-        $from = $request->validated('from');
-        $to = $request->validated('to');
+        $validated = $request->validate([
+            'statuses' => ['array'],
+            'statuses.*' => [Rule::enum(PastReleaseStatus::class)],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
+            'per_page' => ['integer', Rule::in([5, 10, 25, 50, 100])],
+        ]);
+        $statuses = $validated['statuses'] ?? [];
+        $from = $validated['from'] ?? null;
+        $to = $validated['to'] ?? null;
 
         $releases = Snapshot::query()
             ->select(['id', 'started_at'])
@@ -40,7 +48,7 @@ class ReleaseController extends Controller
             ->when($from, fn (Builder $query) => $query->where('started_at', '>=', Carbon::parse($from)))
             ->when($to, fn (Builder $query) => $query->where('started_at', '<', Carbon::parse($to)->addDay()))
             ->latest('started_at')
-            ->paginate((int) $request->validated('per_page', 10));
+            ->paginate((int) ($validated['per_page'] ?? 10));
 
         return Inertia::render('Releases', [
             'releases' => [

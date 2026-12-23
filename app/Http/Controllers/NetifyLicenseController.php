@@ -21,7 +21,7 @@ class NetifyLicenseController extends Controller
     {
         // If license is in cache, validate and return it.
         $license = Cache::get($licenseType->cacheLabel());
-        if ($license != null) {
+        if (! empty($license)) {
             Log::debug('Requested netifyd license found in cache.');
             $expiration = Carbon::createFromTimestampUTC($license['expire_at']['unix'])->startOfDay()->toImmutable();
             // License is still valid, validate entitlements and return it.
@@ -50,7 +50,7 @@ class NetifyLicenseController extends Controller
         }
         $license = array_find($licenses, fn ($item) => $item['issued_to'] == $licenseType->label());
         // If it doesn't exist, create it.
-        if ($license == null) {
+        if (is_null($license)) {
             Log::debug('Netifyd license not found on remote server, creating it.');
             try {
                 $license = $licenseProvider->createLicense($licenseType);

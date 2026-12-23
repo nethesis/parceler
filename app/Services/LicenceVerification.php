@@ -31,7 +31,7 @@ class LicenceVerification
                     ->get($this->communityEntrypoint)
                     ->throw();
                 $validUntil = $response->json('subscription.valid_until');
-                if ($validUntil == null) {
+                if (empty($validUntil)) {
                     Log::error('Invalid response from the server.');
 
                     return false;
