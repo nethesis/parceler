@@ -21,11 +21,7 @@ class DashboardController extends Controller
      */
     public function index(GetNextStepAction $getNextStep): Response
     {
-        $rollout = Release::query()
-            ->with('snapshot')
-            ->where('state', '!=', ReleaseState::WAITING)
-            ->latest('snapshot_id')
-            ->first();
+        $rollout = Release::query()->with('snapshot')->latestRollout()->first();
         $waiting = $rollout ? Release::query()->with('snapshot')->waiting($rollout->repository)->first() : null;
         $nextStep = match ($rollout?->state) {
             ReleaseState::ROLLING => $getNextStep->handle($rollout),

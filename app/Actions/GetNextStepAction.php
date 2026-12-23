@@ -19,17 +19,17 @@ class GetNextStepAction
      */
     public function handle(Release $release): ?array
     {
-        $rollout = config("repositories.repositories.$release->repository.rollout");
+        $nights = config("repositories.repositories.$release->repository.rollout.nights", []);
         // 02:00 is when routes/console.php schedules release:step, keep them in sync
         $at = collect(range(0, 7))
             ->map(fn (int $days): Carbon => today()->addDays($days)->setTime(2, 0))
-            ->first(fn (Carbon $night): bool => $night->isFuture() && in_array(strtolower($night->format('D')), $rollout['nights'] ?? []));
+            ->first(fn (Carbon $night): bool => $night->isFuture() && in_array(strtolower($night->format('D')), $nights));
         if (is_null($at)) {
             return null;
         }
 
         return [
-            'percentage' => collect($rollout['steps'])->first(fn (int $step): bool => $step > $release->percentage, 100),
+            'percentage' => $release->nextPercentage(),
             'at' => $at,
         ];
     }

@@ -70,11 +70,7 @@ class ReleaseController extends Controller
      */
     private function latestRollout(): ?array
     {
-        $release = Release::query()
-            ->with('snapshot')
-            ->where('state', '!=', ReleaseState::WAITING)
-            ->latest('snapshot_id')
-            ->first();
+        $release = Release::query()->with('snapshot')->latestRollout()->first();
         if (! $release) {
             return null;
         }

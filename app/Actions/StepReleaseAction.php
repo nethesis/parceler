@@ -18,8 +18,7 @@ class StepReleaseAction
      */
     public function handle(string $repository): ?Release
     {
-        $rollout = config("repositories.repositories.$repository.rollout");
-        if (! in_array(strtolower(now()->format('D')), $rollout['nights'])) {
+        if (! in_array(strtolower(now()->format('D')), config("repositories.repositories.$repository.rollout.nights"))) {
             return null;
         }
         // the waiting release starts only once nothing is rolling or held
@@ -28,8 +27,7 @@ class StepReleaseAction
             return null;
         }
         // a waiting release is at 0%, so it lands on the first step
-        $percentage = collect($rollout['steps'])
-            ->first(fn (int $step): bool => $step > $release->percentage, 100);
+        $percentage = $release->nextPercentage();
         $release->update([
             'percentage' => $percentage,
             'state' => $percentage === 100 ? ReleaseState::COMPLETE : ReleaseState::ROLLING,

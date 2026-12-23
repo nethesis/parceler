@@ -84,6 +84,25 @@ class Release extends Model
     }
 
     /**
+     * The rollout in progress first, or the last one when nothing is rolling out.
+     */
+    #[Scope]
+    protected function latestRollout(Builder $query): void
+    {
+        $query->where('state', '!=', ReleaseState::WAITING)
+            ->latest('snapshot_id');
+    }
+
+    /**
+     * The first rollout step of the repository above the percentage, 100 after the last one.
+     */
+    public function nextPercentage(): int
+    {
+        return collect(config("repositories.repositories.$this->repository.rollout.steps"))
+            ->first(fn (int $step): bool => $step > $this->percentage, 100);
+    }
+
+    /**
      * Snapshot path served to the machine: the rolling release when its ticket is below the percentage, the last complete one otherwise.
      */
     public static function pathFor(string $repository, string $systemId): ?string
