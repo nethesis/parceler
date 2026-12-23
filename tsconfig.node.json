@@ -1,0 +1,11 @@
+// For the config files that run in Node.js, outside the app's tsconfig.json
+{
+    "extends": "@tsconfig/node26/tsconfig.json",
+    "include": ["vite.config.ts", "eslint.config.ts"],
+    "compilerOptions": {
+        "module": "preserve",
+        "moduleResolution": "bundler",
+        "types": ["node"],
+        "noEmit": true
+    }
+}

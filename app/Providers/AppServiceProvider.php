@@ -1,12 +1,17 @@
 <?php
 
+//
+// Copyright (C) 2024 Nethesis S.r.l.
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+
 namespace App\Providers;
 
-use App\Logic\LicenceVerification;
-use App\Logic\NetifydCatalogRepository;
-use App\Logic\NetifydLicenseRepository;
+use App\Services\LicenceVerification;
+use App\Services\NetifydCatalogRepository;
+use App\Services\NetifydLicenseRepository;
 use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Http\Request;
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\ServiceProvider;
@@ -19,7 +24,11 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(LicenceVerification::class, function () {
-            return new LicenceVerification(config('repositories.endpoints.enterprise'), config('repositories.endpoints.community'));
+            return new LicenceVerification(
+                config('repositories.endpoints.enterprise'),
+                config('repositories.endpoints.community'),
+                config('repositories.endpoints.enterprise_my'),
+            );
         });
         $this->app->singleton(NetifydLicenseRepository::class, function () {
             return new NetifydLicenseRepository(config('netifyd.endpoint'), config('netifyd.api-key'));
@@ -37,14 +46,18 @@ class AppServiceProvider extends ServiceProvider
         // Needed by the OpenTelemetry Laravel instrumentation to trace redis commands
         Redis::enableEvents();
 
-        RateLimiter::for('netifyd', function (Request $request) {
+        DevCommands::register('docker compose up redis', 'redis');
+        DevCommands::artisan('schedule:work', 'scheduler');
+
+        RateLimiter::for('netifyd', function (): Limit {
             $hour = now()->hour;
 
             if ($hour < config('netifyd.rate-limit-start-hour') || $hour >= config('netifyd.rate-limit-end-hour')) {
-                return Limit::none()->by($request->ip());
+                return Limit::none();
             }
 
-            return Limit::perMinute(config('netifyd.rate-limit'))->by($request->ip());
+            // shared by every machine, it guards the upstream Netify quota
+            return Limit::perMinute(config('netifyd.rate-limit'));
         });
     }
 }

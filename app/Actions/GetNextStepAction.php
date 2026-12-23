@@ -1,0 +1,36 @@
+<?php
+
+//
+// Copyright (C) 2026 Nethesis S.r.l.
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+
+namespace App\Actions;
+
+use App\Models\Release;
+use Illuminate\Support\Carbon;
+
+class GetNextStepAction
+{
+    /**
+     * What release:step does to the release on the next rollout night, null when its repository has none.
+     *
+     * @return array{percentage: int, at: Carbon}|null
+     */
+    public function handle(Release $release): ?array
+    {
+        $nights = config("repositories.repositories.$release->repository.rollout.nights", []);
+        // 02:00 is when routes/console.php schedules release:step, keep them in sync
+        $at = collect(range(0, 7))
+            ->map(fn (int $days): Carbon => today()->addDays($days)->setTime(2, 0))
+            ->first(fn (Carbon $night): bool => $night->isFuture() && in_array(strtolower($night->format('D')), $nights));
+        if (is_null($at)) {
+            return null;
+        }
+
+        return [
+            'percentage' => $release->nextPercentage(),
+            'at' => $at,
+        ];
+    }
+}

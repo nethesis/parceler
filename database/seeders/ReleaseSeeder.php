@@ -1,0 +1,74 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Events\SnapshotReady;
+use App\Models\Release;
+use App\Models\ReleaseChange;
+use App\Models\Snapshot;
+use App\ReleaseState;
+use App\SnapshotState;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
+
+class ReleaseSeeder extends Seeder
+{
+    private const REPOSITORY = 'sample';
+
+    /**
+     * Replays the last 90 days of releases of a sample repository, for development only.
+     */
+    public function run(): void
+    {
+        // only for this run, so the commands never touch the releases of the real repositories
+        config(['repositories.repositories' => [
+            self::REPOSITORY => ['rollout' => ['steps' => [5, 10, 25, 50, 100], 'nights' => ['tue', 'wed', 'thu']]],
+        ]]);
+
+        $snapshots = Snapshot::where('repository', self::REPOSITORY)->pluck('id');
+        ReleaseChange::whereIn('snapshot_id', $snapshots)->delete();
+        Release::where('repository', self::REPOSITORY)->delete();
+        Snapshot::whereKey($snapshots)->delete();
+
+        $today = today();
+        foreach (range(90, 1) as $daysAgo) {
+            $day = $today->copy()->subDays($daysAgo);
+
+            if ($daysAgo % 4 === 2) {
+                Carbon::setTestNow($day);
+                $this->pull();
+            }
+
+            Carbon::setTestNow($day->copy()->setTime(2, 0));
+            Artisan::call('release:step');
+
+            // these fail without a release to act on, leaving that day as it is
+            Carbon::setTestNow($day->copy()->setTime(10, 30));
+            if ($daysAgo % 20 === 5) {
+                Artisan::call('release:rollback', ['repository' => self::REPOSITORY]);
+            }
+            if ($daysAgo % 20 === 13) {
+                Artisan::call('release:override', ['repository' => self::REPOSITORY]);
+            }
+        }
+
+        // the last rollback can leave no rollout night to start the waiting release
+        if (Release::query()->rolling(self::REPOSITORY)->doesntExist()) {
+            Release::query()->waiting(self::REPOSITORY)->first()->update(['percentage' => 5, 'state' => ReleaseState::ROLLING]);
+        }
+        Carbon::setTestNow();
+    }
+
+    private function pull(): void
+    {
+        $snapshot = Snapshot::create([
+            'repository' => self::REPOSITORY,
+            'started_at' => now(),
+            'path' => self::REPOSITORY.'/'.now()->format('YmdHis'),
+            'state' => SnapshotState::READY,
+            'manifest' => [],
+        ]);
+        SnapshotReady::dispatch($snapshot);
+    }
+}

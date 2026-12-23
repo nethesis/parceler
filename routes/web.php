@@ -1,12 +1,13 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ReleaseController;
 use App\Http\Controllers\RepositoryController;
+use App\Http\Controllers\TicketOverrideController;
 use App\Http\Middleware\CommunityLicenceCheck;
 use App\Http\Middleware\EnterpriseLicenceCheck;
 use App\Http\Middleware\ForceBasicAuth;
-use App\Http\Middleware\ReleaseAuth;
-use App\Jobs\Release;
-use App\Models\Repository;
+use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -14,16 +15,17 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::inertia('/', 'Welcome');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/releases', [ReleaseController::class, 'index'])->name('releases');
+    Route::post('/releases/{repository}/hold', [ReleaseController::class, 'hold'])->name('releases.hold');
+    Route::post('/releases/{repository}/resume', [ReleaseController::class, 'resume'])->name('releases.resume');
+    Route::resource('tickets', TicketOverrideController::class)
+        ->except(['create', 'show', 'edit'])
+        ->parameters(['tickets' => 'ticketOverride']);
 });
-
-Route::middleware(ReleaseAuth::class)
-    ->post('/repository/{repository:name}/release', function (Repository $repository) {
-        Release::dispatch($repository);
-
-        return response()->json(['message' => 'Release job dispatched.']);
-    });
 
 Route::middleware(ForceBasicAuth::class)->withoutMiddleware([
     EncryptCookies::class,
@@ -31,12 +33,13 @@ Route::middleware(ForceBasicAuth::class)->withoutMiddleware([
     StartSession::class,
     ShareErrorsFromSession::class,
     PreventRequestForgery::class,
+    HandleInertiaRequests::class,
 ])->group(function () {
-    Route::get('/repository/community/{repository:name}/{path}', RepositoryController::class)
+    Route::get('/repository/community/{repository}/{path}', RepositoryController::class)
         ->where('path', '.*')
         ->middleware(CommunityLicenceCheck::class);
 
-    Route::get('/repository/enterprise/{repository:name}/{path}', RepositoryController::class)
+    Route::get('/repository/enterprise/{repository}/{path}', RepositoryController::class)
         ->where('path', '.*')
         ->middleware(EnterpriseLicenceCheck::class);
 });
