@@ -106,6 +106,12 @@ it('creates a ticket and leaves the filter and the page', function (int $ticket)
     actingAs(User::factory()->create())->from('/tickets?search=NETH-2&page=2')
         ->post('/tickets', ['system_id' => 'NETH-1', 'ticket' => $ticket])
         ->assertRedirect('/tickets')
+        ->assertInertiaFlash('toast', [
+            'kind' => 'success',
+            'title' => 'tickets.ticket_created',
+            'description' => 'tickets.ticket_created_description',
+            'params' => ['systemKey' => 'NETH-1'],
+        ])
         ->assertSessionHasNoErrors();
 
     expect(TicketOverride::ticketFor('NETH-1'))->toBe($ticket);
@@ -147,7 +153,13 @@ it('changes only the ticket of a machine', function () {
 
     actingAs(User::factory()->create())->from('/tickets')
         ->put("/tickets/$override->id", ['system_id' => 'NETH-2', 'ticket' => 0])
-        ->assertRedirect('/tickets');
+        ->assertRedirect('/tickets')
+        ->assertInertiaFlash('toast', [
+            'kind' => 'success',
+            'title' => 'tickets.ticket_updated',
+            'description' => 'tickets.ticket_updated_description',
+            'params' => ['systemKey' => 'NETH-1'],
+        ]);
 
     expect(TicketOverride::ticketFor('NETH-1'))->toBe(0);
     expect(TicketOverride::ticketFor('NETH-2'))->toBeNull();
@@ -182,7 +194,13 @@ it('deletes the ticket of a machine', function () {
 
     actingAs(User::factory()->create())->from('/tickets')
         ->delete("/tickets/$override->id")
-        ->assertRedirect('/tickets');
+        ->assertRedirect('/tickets')
+        ->assertInertiaFlash('toast', [
+            'kind' => 'success',
+            'title' => 'tickets.ticket_deleted',
+            'description' => 'tickets.ticket_deleted_description',
+            'params' => ['systemKey' => 'NETH-1'],
+        ]);
 
     expect(TicketOverride::ticketFor('NETH-1'))->toBeNull();
 });

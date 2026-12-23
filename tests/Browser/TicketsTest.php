@@ -18,7 +18,9 @@ it('creates, edits and deletes a ticket', function () {
         ->fill('form input[inputmode=numeric]', '5')
         ->click('form button[type=submit]')
         ->assertSeeIn('[role=grid]', 'NETH-1')
-        ->assertMissing('form');
+        ->assertMissing('form')
+        ->assertSee('The ticket of system NETH-1 has been created.')
+        ->click('[role=status] button');
     expect(TicketOverride::ticketFor('NETH-1'))->toBe(5);
 
     $page->click('Create ticket')
@@ -38,7 +40,9 @@ it('creates, edits and deletes a ticket', function () {
         ->click('form button[type=submit]')
         ->assertSeeIn('[role=grid]', '42')
         ->assertSeeIn('[role=grid]', 'Main office')
-        ->assertMissing('form');
+        ->assertMissing('form')
+        ->assertSee('The ticket of system NETH-1 has been updated.')
+        ->click('[role=status] button');
     expect(TicketOverride::ticketFor('NETH-1'))->toBe(42);
 
     $page->click('[role=grid] button:has-text("Open menu")')
@@ -46,6 +50,7 @@ it('creates, edits and deletes a ticket', function () {
         ->assertSee('The ticket of system NETH-1 will be deleted.')
         ->click('[role=dialog] button:has-text("Delete")')
         ->assertSee('No tickets configured')
+        ->assertSee('The ticket of system NETH-1 has been deleted.')
         ->assertNoSmoke();
     expect(TicketOverride::count())->toBe(0);
 });

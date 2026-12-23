@@ -185,10 +185,16 @@ it('requires signing in to change the rollout', function (string $action) {
 })->with(['hold', 'resume']);
 
 it('holds the rolling release', function () {
-    $release = Release::factory()->create(['repository' => 'nethsecurity']);
+    $release = Release::factory()->create(['repository' => 'nethsecurity', 'percentage' => 25]);
 
     actingAs(User::factory()->create())->from('/releases?page=2')->post('/releases/nethsecurity/hold')
-        ->assertRedirect('/releases?page=2');
+        ->assertRedirect('/releases?page=2')
+        ->assertInertiaFlash('toast', [
+            'kind' => 'success',
+            'title' => 'releases.release_held',
+            'description' => 'releases.release_held_description',
+            'params' => ['percentage' => 25],
+        ]);
 
     expect($release->refresh()->state)->toBe(ReleaseState::HELD);
 });
@@ -197,16 +203,20 @@ it('resumes the held release', function () {
     $release = Release::factory()->held()->create(['repository' => 'nethsecurity']);
 
     actingAs(User::factory()->create())->from('/releases?page=2')->post('/releases/nethsecurity/resume')
-        ->assertRedirect('/releases?page=2');
+        ->assertRedirect('/releases?page=2')
+        ->assertInertiaFlash('toast.kind', 'success')
+        ->assertInertiaFlash('toast.title', 'releases.release_resumed');
 
     expect($release->refresh()->state)->toBe(ReleaseState::ROLLING);
 });
 
-it('goes back without changes when the release completed in the meantime', function (string $action) {
+it('goes back with an error when the release completed in the meantime', function (string $action) {
     $release = Release::factory()->complete()->create(['repository' => 'nethsecurity']);
 
     actingAs(User::factory()->create())->from('/releases')->post("/releases/nethsecurity/$action")
-        ->assertRedirect('/releases');
+        ->assertRedirect('/releases')
+        ->assertInertiaFlash('toast.kind', 'error')
+        ->assertInertiaFlash('toast.title', "releases.cannot_{$action}_release");
 
     expect($release->refresh()->state)->toBe(ReleaseState::COMPLETE);
 })->with(['hold', 'resume']);

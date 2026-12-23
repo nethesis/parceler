@@ -11,6 +11,7 @@ import { router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
 import SideMenu from '@/components/shell/SideMenu.vue';
+import ToastNotifications from '@/components/shell/ToastNotifications.vue';
 import TopBar from '@/components/shell/TopBar.vue';
 
 const page = usePage();
@@ -140,5 +141,6 @@ function signOut() {
                 </div>
             </main>
         </div>
+        <ToastNotifications />
     </div>
 </template>

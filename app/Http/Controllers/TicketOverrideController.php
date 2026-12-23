@@ -60,13 +60,19 @@ class TicketOverrideController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        TicketOverride::create($request->validate([
+        $ticketOverride = TicketOverride::create($request->validate([
             'system_id' => ['required', 'string', 'max:255', Rule::unique(TicketOverride::class)],
             'ticket' => ['required', 'integer', 'between:0,99'],
             'description' => ['nullable', 'string', 'max:255'],
         ], [
             'system_id.unique' => 'This system key already has a ticket',
         ]));
+        Inertia::flash('toast', [
+            'kind' => 'success',
+            'title' => 'tickets.ticket_created',
+            'description' => 'tickets.ticket_created_description',
+            'params' => ['systemKey' => $ticketOverride->system_id],
+        ]);
 
         return to_route('tickets.index');
     }
@@ -77,6 +83,12 @@ class TicketOverrideController extends Controller
             'ticket' => ['required', 'integer', 'between:0,99'],
             'description' => ['nullable', 'string', 'max:255'],
         ]));
+        Inertia::flash('toast', [
+            'kind' => 'success',
+            'title' => 'tickets.ticket_updated',
+            'description' => 'tickets.ticket_updated_description',
+            'params' => ['systemKey' => $ticketOverride->system_id],
+        ]);
 
         return back();
     }
@@ -84,6 +96,12 @@ class TicketOverrideController extends Controller
     public function destroy(TicketOverride $ticketOverride): RedirectResponse
     {
         $ticketOverride->delete();
+        Inertia::flash('toast', [
+            'kind' => 'success',
+            'title' => 'tickets.ticket_deleted',
+            'description' => 'tickets.ticket_deleted_description',
+            'params' => ['systemKey' => $ticketOverride->system_id],
+        ]);
 
         return back();
     }

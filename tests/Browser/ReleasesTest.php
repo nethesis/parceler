@@ -41,11 +41,13 @@ it('holds and resumes the rolling release', function () {
 
     $page = visit('/releases')
         ->click('Hold release')
-        ->assertSee('Resume release');
+        ->assertSee('Resume release')
+        ->assertSee('The release stays at 25% until it is resumed.');
     expect($release->refresh()->state)->toBe(ReleaseState::HELD);
 
     $page->click('Resume release')
         ->assertSee('Hold release')
+        ->assertSee('Release resumed')
         ->assertNoSmoke();
     expect($release->refresh()->state)->toBe(ReleaseState::ROLLING);
 });

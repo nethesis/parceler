@@ -70,9 +70,19 @@ class ReleaseController extends Controller
     public function hold(string $repository, HoldReleaseAction $holdRelease): RedirectResponse
     {
         try {
-            $holdRelease->handle($repository);
+            $release = $holdRelease->handle($repository);
+            Inertia::flash('toast', [
+                'kind' => 'success',
+                'title' => 'releases.release_held',
+                'description' => 'releases.release_held_description',
+                'params' => ['percentage' => $release->percentage],
+            ]);
         } catch (ReleaseNotFoundException) {
-            // the page was out of date, going back shows the current state
+            Inertia::flash('toast', [
+                'kind' => 'error',
+                'title' => 'releases.cannot_hold_release',
+                'description' => 'releases.cannot_hold_release_description',
+            ]);
         }
 
         return back();
@@ -82,8 +92,17 @@ class ReleaseController extends Controller
     {
         try {
             $resumeRelease->handle($repository);
+            Inertia::flash('toast', [
+                'kind' => 'success',
+                'title' => 'releases.release_resumed',
+                'description' => 'releases.release_resumed_description',
+            ]);
         } catch (ReleaseNotFoundException) {
-            // the page was out of date, going back shows the current state
+            Inertia::flash('toast', [
+                'kind' => 'error',
+                'title' => 'releases.cannot_resume_release',
+                'description' => 'releases.cannot_resume_release_description',
+            ]);
         }
 
         return back();
