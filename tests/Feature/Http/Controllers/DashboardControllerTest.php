@@ -1,23 +1,20 @@
 <?php
 
+use App\Actions\GetNextStepAction;
 use App\Models\Release;
 use App\Models\Snapshot;
 use App\Models\User;
 use App\ReleaseState;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
+use Mockery\MockInterface;
 
 use function Pest\Laravel\actingAs;
-use function Pest\Laravel\travelTo;
+use function Pest\Laravel\partialMock;
 use function Pest\Laravel\withoutVite;
 
 beforeEach(function () {
     withoutVite();
-    config(['repositories.repositories' => [
-        'nethsecurity' => ['rollout' => ['steps' => [5, 10, 25, 50, 100], 'nights' => ['tue', 'wed', 'thu']]],
-    ]]);
-    // a Wednesday
-    travelTo(Carbon::parse('2026-12-09 10:00'));
 });
 
 function releasePulledAt(string $date, ReleaseState $state, int $percentage): Release
@@ -28,8 +25,12 @@ function releasePulledAt(string $date, ReleaseState $state, int $percentage): Re
 }
 
 it('shows the rolling release, its next step and the waiting release', function () {
-    releasePulledAt('2026-12-08 00:00', ReleaseState::ROLLING, 10);
+    $rolling = releasePulledAt('2026-12-08 00:00', ReleaseState::ROLLING, 10);
     releasePulledAt('2026-12-09 00:00', ReleaseState::WAITING, 0);
+    partialMock(GetNextStepAction::class, function (MockInterface $mock) use ($rolling) {
+        $mock->expects('handle')->withArgs(fn (Release $release) => $release->is($rolling))
+            ->andReturn(['percentage' => 25, 'at' => Carbon::parse('2026-12-10 02:00')]);
+    });
 
     actingAs(User::factory()->create())->get('/dashboard')->assertInertia(fn (Assert $page) => $page
         ->component('Dashboard')
@@ -41,6 +42,9 @@ it('shows the rolling release, its next step and the waiting release', function 
 it('has no next step while the release is held', function () {
     releasePulledAt('2026-12-08 00:00', ReleaseState::HELD, 10);
     releasePulledAt('2026-12-09 00:00', ReleaseState::WAITING, 0);
+    partialMock(GetNextStepAction::class, function (MockInterface $mock) {
+        $mock->shouldNotReceive('handle');
+    });
 
     actingAs(User::factory()->create())->get('/dashboard')->assertInertia(fn (Assert $page) => $page
         ->where('rollout.status', 'held')
@@ -50,7 +54,11 @@ it('has no next step while the release is held', function () {
 
 it('starts the waiting release next when the last rollout ended', function (ReleaseState $state) {
     releasePulledAt('2026-12-08 00:00', $state, 100);
-    releasePulledAt('2026-12-09 00:00', ReleaseState::WAITING, 0);
+    $waiting = releasePulledAt('2026-12-09 00:00', ReleaseState::WAITING, 0);
+    partialMock(GetNextStepAction::class, function (MockInterface $mock) use ($waiting) {
+        $mock->expects('handle')->withArgs(fn (Release $release) => $release->is($waiting))
+            ->andReturn(['percentage' => 5, 'at' => Carbon::parse('2026-12-10 02:00')]);
+    });
 
     actingAs(User::factory()->create())->get('/dashboard')->assertInertia(fn (Assert $page) => $page
         ->where('rollout.status', $state->value)
@@ -59,27 +67,20 @@ it('starts the waiting release next when the last rollout ended', function (Rele
 
 it('has no next step when nothing is rolling or waiting', function () {
     releasePulledAt('2026-12-08 00:00', ReleaseState::COMPLETE, 100);
+    partialMock(GetNextStepAction::class, function (MockInterface $mock) {
+        $mock->shouldNotReceive('handle');
+    });
 
     actingAs(User::factory()->create())->get('/dashboard')->assertInertia(fn (Assert $page) => $page
         ->where('nextStep', null)
         ->where('waiting', null));
 });
 
-it('schedules the next step on the first rollout night still to come', function (string $now, string $at) {
-    travelTo(Carbon::parse($now));
+it('has no next step when the action finds none', function () {
     releasePulledAt('2026-12-08 00:00', ReleaseState::ROLLING, 5);
-
-    actingAs(User::factory()->create())->get('/dashboard')->assertInertia(fn (Assert $page) => $page
-        ->where('nextStep.at', $at));
-})->with([
-    'later the same night' => ['2026-12-09 01:00', '2026-12-09T02:00:00'],
-    'the night after' => ['2026-12-09 02:00', '2026-12-10T02:00:00'],
-    'the week after' => ['2026-12-10 10:00', '2026-12-15T02:00:00'],
-]);
-
-it('has no next step for a repository no longer configured', function () {
-    config(['repositories.repositories' => []]);
-    releasePulledAt('2026-12-08 00:00', ReleaseState::ROLLING, 5);
+    partialMock(GetNextStepAction::class, function (MockInterface $mock) {
+        $mock->expects('handle')->andReturnNull();
+    });
 
     actingAs(User::factory()->create())->get('/dashboard')->assertInertia(fn (Assert $page) => $page
         ->where('rollout.percentage', 5)
