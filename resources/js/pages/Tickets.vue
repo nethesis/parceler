@@ -66,6 +66,18 @@ function openDeleteModal(ticket: Ticket) {
     isDeleteModalShown.value = true;
 }
 
+function closeDrawer() {
+    if (!saveForm.processing) {
+        isDrawerShown.value = false;
+    }
+}
+
+function closeDeleteModal() {
+    if (!deleteForm.processing) {
+        isDeleteModalShown.value = false;
+    }
+}
+
 function saveTicket(values: TicketValues) {
     Object.assign(saveForm, values);
 
@@ -169,14 +181,14 @@ function deleteTicket() {
             :rollout-percentage="props.rolloutPercentage"
             :errors="saveForm.errors"
             :processing="saveForm.processing"
-            @close="isDrawerShown = false"
+            @close="closeDrawer"
             @save="saveTicket"
         />
         <DeleteTicketModal
             :is-shown="isDeleteModalShown"
             :ticket="selectedTicket"
             :processing="deleteForm.processing"
-            @close="isDeleteModalShown = false"
+            @close="closeDeleteModal"
             @delete="deleteTicket"
         />
     </div>

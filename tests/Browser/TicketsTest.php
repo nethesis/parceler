@@ -18,7 +18,7 @@ it('creates, edits and deletes a ticket', function () {
         ->fill('form input[inputmode=numeric]', '5')
         ->click('form button[type=submit]')
         ->assertSeeIn('[role=grid]', 'NETH-1')
-        ->assertMissing('form')
+        ->assertMissing('form button[type=submit]')
         ->assertSee('The ticket of system NETH-1 has been created.')
         ->click('[role=status] button');
     expect(TicketOverride::ticketFor('NETH-1'))->toBe(5);
@@ -29,7 +29,7 @@ it('creates, edits and deletes a ticket', function () {
         ->click('form button[type=submit]')
         ->assertSee('This system key already has a ticket')
         ->click('form button:has-text("Cancel")')
-        ->assertMissing('form');
+        ->assertMissing('form button[type=submit]');
 
     $page->click('[role=grid] button:has-text("Open menu")')
         ->click('Edit')
@@ -40,7 +40,7 @@ it('creates, edits and deletes a ticket', function () {
         ->click('form button[type=submit]')
         ->assertSeeIn('[role=grid]', '42')
         ->assertSeeIn('[role=grid]', 'Main office')
-        ->assertMissing('form')
+        ->assertMissing('form button[type=submit]')
         ->assertSee('The ticket of system NETH-1 has been updated.')
         ->click('[role=status] button');
     expect(TicketOverride::ticketFor('NETH-1'))->toBe(42);
@@ -70,5 +70,41 @@ it('filters the tickets and clears the filter', function () {
         ->click('Clear filter')
         ->assertSee('1 - 2 of 2')
         ->assertQueryStringMissing('search')
+        ->assertNoSmoke();
+});
+
+it('keeps the drawer and the delete modal open until the server replies', function () {
+    TicketOverride::factory()->create(['system_id' => 'NETH-1']);
+    actingAs(User::factory()->create());
+
+    $page = visit('/tickets');
+    $page->script(<<<'JS'
+        () => {
+            const send = XMLHttpRequest.prototype.send;
+            XMLHttpRequest.prototype.send = function (body) {
+                window.releaseRequest = () => send.call(this, body);
+            };
+        }
+        JS);
+
+    $page->click('Create ticket')
+        ->fill('form input >> nth=0', 'NETH-1')
+        ->fill('form input[inputmode=numeric]', '7')
+        ->click('form button[type=submit]')
+        ->assertVisible('form button[type=submit][disabled]')
+        ->keys('[role=dialog]', 'Escape')
+        ->wait(0.5)
+        ->assertVisible('form button[type=submit][disabled]');
+    $page->script('() => window.releaseRequest()');
+    $page->assertSee('This system key already has a ticket')
+        ->click('form button:has-text("Cancel")');
+
+    $page->click('[role=grid] button:has-text("Open menu")')
+        ->click('Delete')
+        ->click('[role=dialog] button:has-text("Delete")')
+        ->assertVisible('[role=dialog] button[disabled]')
+        ->keys('[role=dialog]', 'Escape')
+        ->wait(0.5)
+        ->assertSee('The ticket of system NETH-1 will be deleted.')
         ->assertNoSmoke();
 });
