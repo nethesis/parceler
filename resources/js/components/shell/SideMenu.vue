@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { faBoxesStacked, faHouse } from '@fortawesome/free-solid-svg-icons';
+import {
+    faBoxesStacked,
+    faHouse,
+    faTicket,
+} from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -14,6 +18,7 @@ const { t } = useI18n();
 const items = computed(() => [
     { href: '/dashboard', label: t('dashboard.title'), icon: faHouse },
     { href: '/releases', label: t('releases.title'), icon: faBoxesStacked },
+    { href: '/tickets', label: t('tickets.title'), icon: faTicket },
 ]);
 </script>
 

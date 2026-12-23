@@ -3,6 +3,7 @@
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ReleaseController;
 use App\Http\Controllers\RepositoryController;
+use App\Http\Controllers\TicketOverrideController;
 use App\Http\Middleware\CommunityLicenceCheck;
 use App\Http\Middleware\EnterpriseLicenceCheck;
 use App\Http\Middleware\ForceBasicAuth;
@@ -19,6 +20,9 @@ Route::inertia('/', 'Welcome');
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/releases', [ReleaseController::class, 'index'])->name('releases');
+    Route::resource('tickets', TicketOverrideController::class)
+        ->except(['create', 'show', 'edit'])
+        ->parameters(['tickets' => 'ticketOverride']);
 });
 
 Route::middleware(ForceBasicAuth::class)->withoutMiddleware([

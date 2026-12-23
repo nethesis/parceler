@@ -6,6 +6,7 @@ use App\Events\SnapshotReady;
 use App\Models\Release;
 use App\Models\ReleaseChange;
 use App\Models\Snapshot;
+use App\ReleaseState;
 use App\SnapshotState;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -50,6 +51,11 @@ class ReleaseSeeder extends Seeder
             if ($daysAgo % 20 === 13) {
                 Artisan::call('release:override', ['repository' => self::REPOSITORY]);
             }
+        }
+
+        // the last rollback can leave no rollout night to start the waiting release
+        if (Release::query()->rolling(self::REPOSITORY)->doesntExist()) {
+            Release::query()->waiting(self::REPOSITORY)->first()->update(['percentage' => 5, 'state' => ReleaseState::ROLLING]);
         }
         Carbon::setTestNow();
     }

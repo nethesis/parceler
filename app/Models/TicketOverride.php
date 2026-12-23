@@ -26,6 +26,7 @@ class TicketOverride extends Model
     protected $fillable = [
         'system_id',
         'ticket',
+        'description',
     ];
 
     /**

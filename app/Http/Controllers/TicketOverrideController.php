@@ -1,0 +1,90 @@
+<?php
+
+//
+// Copyright (C) 2026 Nethesis S.r.l.
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+
+namespace App\Http\Controllers;
+
+use App\Models\Release;
+use App\Models\TicketOverride;
+use App\ReleaseState;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class TicketOverrideController extends Controller
+{
+    /**
+     * Lists the machines with a fixed ticket, newest first, with the percentage of the rollout in progress.
+     * A page past the last one redirects to the last one.
+     */
+    public function index(Request $request): Response|RedirectResponse
+    {
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'per_page' => ['integer', Rule::in([5, 10, 25, 50, 100])],
+        ]);
+        $search = $validated['search'] ?? null;
+
+        $tickets = TicketOverride::query()
+            ->select(['id', 'system_id', 'ticket', 'description'])
+            ->when(! is_null($search), fn (Builder $query) => $query->where(fn (Builder $query) => $query
+                ->whereLike('system_id', "%$search%")
+                ->orWhereLike('description', "%$search%")))
+            ->latest('id')
+            ->paginate((int) ($validated['per_page'] ?? 10));
+
+        if ($tickets->currentPage() > $tickets->lastPage()) {
+            return redirect($request->fullUrlWithQuery(['page' => $tickets->lastPage()]));
+        }
+
+        return Inertia::render('Tickets', [
+            'tickets' => [
+                'data' => $tickets->items(),
+                'total' => $tickets->total(),
+                'current_page' => $tickets->currentPage(),
+                'per_page' => $tickets->perPage(),
+            ],
+            'search' => $search,
+            'rolloutPercentage' => Release::query()
+                ->whereIn('state', [ReleaseState::ROLLING, ReleaseState::HELD])
+                ->latest('snapshot_id')
+                ->value('percentage'),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        TicketOverride::create($request->validate([
+            'system_id' => ['required', 'string', 'max:255', Rule::unique(TicketOverride::class)],
+            'ticket' => ['required', 'integer', 'between:0,99'],
+            'description' => ['nullable', 'string', 'max:255'],
+        ], [
+            'system_id.unique' => 'This system key already has a ticket',
+        ]));
+
+        return to_route('tickets.index');
+    }
+
+    public function update(Request $request, TicketOverride $ticketOverride): RedirectResponse
+    {
+        $ticketOverride->update($request->validate([
+            'ticket' => ['required', 'integer', 'between:0,99'],
+            'description' => ['nullable', 'string', 'max:255'],
+        ]));
+
+        return back();
+    }
+
+    public function destroy(TicketOverride $ticketOverride): RedirectResponse
+    {
+        $ticketOverride->delete();
+
+        return back();
+    }
+}

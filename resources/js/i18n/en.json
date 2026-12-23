@@ -12,7 +12,18 @@
         "next_page": "Go to next page",
         "pagination": "Pagination",
         "range_of_total": "of",
-        "page_size": "Show"
+        "page_size": "Show",
+        "actions": "Actions",
+        "open_menu": "Open menu",
+        "create": "Create",
+        "edit": "Edit",
+        "delete": "Delete",
+        "save": "Save",
+        "cancel": "Cancel",
+        "close": "Close",
+        "optional": "Optional",
+        "clear_filter": "Clear filter",
+        "try_different_words": "Try different or fewer words."
     },
     "login": {
         "title": "Sign in",
@@ -67,5 +78,29 @@
         "no_past_releases": "No past releases yet",
         "no_past_releases_description": "A release appears here once a newer one takes its place.",
         "no_past_releases_found": "No past releases found"
+    },
+    "tickets": {
+        "title": "Tickets",
+        "description": "List of systems with a fixed ticket, which decides how early they get every release.",
+        "system_key": "System key",
+        "ticket": "Ticket",
+        "rollout": "Current rollout",
+        "ticket_description": "Description",
+        "reached": "Reached",
+        "not_reached": "Not reached",
+        "create_ticket": "Create ticket",
+        "edit_ticket": "Edit ticket",
+        "delete_ticket": "Delete ticket",
+        "delete_ticket_description": "The ticket of system {systemKey} will be deleted. The system will get a different ticket for each release.",
+        "enter_system_key": "Enter a system key",
+        "enter_ticket": "Enter a number from {min} to {max}",
+        "ticket_helper": "From {min}, first to get releases, to {max}, last",
+        "current_rollout": "Current rollout: {percentage}%",
+        "no_rollout": "No rollout in progress",
+        "rollout_description": "A system gets the new release when its ticket is lower than the rollout percentage.",
+        "filter_tickets": "Filter tickets",
+        "no_tickets_found": "No tickets found",
+        "no_tickets": "No tickets configured",
+        "no_tickets_description": "Systems without a fixed ticket get a different one for each release."
     }
 }
