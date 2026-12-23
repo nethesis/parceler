@@ -7,8 +7,8 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Release;
-use App\ReleaseState;
+use App\Actions\HoldReleaseAction;
+use App\Exceptions\ReleaseNotFoundException;
 use Illuminate\Console\Command;
 
 class HoldRelease extends Command
@@ -30,17 +30,16 @@ class HoldRelease extends Command
     /**
      * Execute the console command.
      */
-    public function handle(): int
+    public function handle(HoldReleaseAction $holdRelease): int
     {
-        $repository = $this->argument('repository');
-        $release = Release::query()->rolling($repository)->first();
-        if ($release?->state !== ReleaseState::ROLLING) {
-            $this->error("Repository '$repository' has no rolling release.");
+        try {
+            $release = $holdRelease->handle($this->argument('repository'));
+        } catch (ReleaseNotFoundException $e) {
+            $this->error($e->getMessage());
 
             return self::FAILURE;
         }
-        $release->update(['state' => ReleaseState::HELD]);
-        $this->info("Release of '$repository' held at $release->percentage%.");
+        $this->info("Release of '$release->repository' held at $release->percentage%.");
 
         return self::SUCCESS;
     }

@@ -7,8 +7,7 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Release;
-use App\ReleaseState;
+use App\Actions\StepReleaseAction;
 use Illuminate\Console\Command;
 
 class StepReleases extends Command
@@ -30,26 +29,13 @@ class StepReleases extends Command
     /**
      * Execute the console command.
      */
-    public function handle(): int
+    public function handle(StepReleaseAction $stepRelease): int
     {
-        $today = strtolower(now()->format('D'));
-        foreach (config('repositories.repositories') as $repository => $config) {
-            if (! in_array($today, $config['rollout']['nights'])) {
-                continue;
+        foreach (array_keys(config('repositories.repositories')) as $repository) {
+            $release = $stepRelease->handle($repository);
+            if (! is_null($release)) {
+                $this->info("Release of '$repository' moved to $release->percentage%.");
             }
-            // the waiting release starts only once nothing is rolling or held
-            $release = Release::query()->rolling($repository)->first() ?? Release::query()->waiting($repository)->first();
-            if (is_null($release) || $release->state === ReleaseState::HELD) {
-                continue;
-            }
-            // a waiting release is at 0%, so it lands on the first step
-            $percentage = collect($config['rollout']['steps'])
-                ->first(fn (int $step): bool => $step > $release->percentage, 100);
-            $release->update([
-                'percentage' => $percentage,
-                'state' => $percentage === 100 ? ReleaseState::COMPLETE : ReleaseState::ROLLING,
-            ]);
-            $this->info("Release of '$repository' moved to $percentage%.");
         }
 
         return self::SUCCESS;

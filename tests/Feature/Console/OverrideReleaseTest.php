@@ -1,39 +1,30 @@
 <?php
 
+use App\Actions\OverrideReleaseAction;
+use App\Exceptions\ReleaseNotFoundException;
 use App\Models\Release;
-use App\Models\Snapshot;
-use App\ReleaseState;
+use Mockery\MockInterface;
 
 use function Pest\Laravel\artisan;
+use function Pest\Laravel\partialMock;
 
-beforeEach(function () {
-    config(['repositories.repositories' => [
-        'nethsecurity' => [
-            'upstream_prefix' => 'stable',
-            'exclude_versions' => [],
-            'keep_versions' => 2,
-            'rollout' => ['steps' => [5, 10, 25, 50, 100], 'nights' => ['tue', 'wed', 'thu']],
-        ],
-    ]]);
+it('prints the restarted release', function () {
+    partialMock(OverrideReleaseAction::class, function (MockInterface $mock) {
+        $mock->shouldReceive('handle')->once()->with('nethsecurity')
+            ->andReturn(new Release(['repository' => 'nethsecurity', 'percentage' => 5]));
+    });
+
+    artisan('release:override nethsecurity')
+        ->expectsOutput("Release of 'nethsecurity' restarted at 5%.")
+        ->assertSuccessful();
 });
 
-it('puts the waiting snapshot on the rolling release and restarts it from the first step', function (string $state) {
-    $rolling = Release::factory()->for(Snapshot::factory()->state(['repository' => 'nethsecurity']))->create(['percentage' => 25, 'state' => $state]);
-    $waiting = Release::factory()->waiting()->for(Snapshot::factory()->state(['repository' => 'nethsecurity']))->create();
+it('fails with the message of the action', function () {
+    partialMock(OverrideReleaseAction::class, function (MockInterface $mock) {
+        $mock->shouldReceive('handle')->andThrow(new ReleaseNotFoundException('No release.'));
+    });
 
-    artisan('release:override nethsecurity')->assertSuccessful();
-
-    $rolling->refresh();
-    expect($rolling->snapshot_id)->toBe($waiting->snapshot_id)
-        ->and($rolling->percentage)->toBe(5)
-        ->and($rolling->state)->toBe(ReleaseState::ROLLING)
-        ->and($waiting->fresh())->toBeNull();
-})->with(['rolling', 'held']);
-
-it('fails without a waiting release', function () {
-    $rolling = Release::factory()->for(Snapshot::factory()->state(['repository' => 'nethsecurity']))->create(['percentage' => 25]);
-
-    artisan('release:override nethsecurity')->assertFailed();
-
-    expect($rolling->fresh()->percentage)->toBe(25);
+    artisan('release:override nethsecurity')
+        ->expectsOutput('No release.')
+        ->assertFailed();
 });

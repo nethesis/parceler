@@ -1,22 +1,30 @@
 <?php
 
+use App\Actions\HoldReleaseAction;
+use App\Exceptions\ReleaseNotFoundException;
 use App\Models\Release;
-use App\ReleaseState;
+use Mockery\MockInterface;
 
 use function Pest\Laravel\artisan;
+use function Pest\Laravel\partialMock;
 
-it('holds the rolling release', function () {
-    $release = Release::factory()->create();
+it('prints the held release', function () {
+    partialMock(HoldReleaseAction::class, function (MockInterface $mock) {
+        $mock->shouldReceive('handle')->once()->with('nethsecurity')
+            ->andReturn(new Release(['repository' => 'nethsecurity', 'percentage' => 25]));
+    });
 
-    artisan("release:hold $release->repository")->assertSuccessful();
-
-    expect($release->fresh()->state)->toBe(ReleaseState::HELD);
+    artisan('release:hold nethsecurity')
+        ->expectsOutput("Release of 'nethsecurity' held at 25%.")
+        ->assertSuccessful();
 });
 
-it('fails when the current release is not rolling', function () {
-    $release = Release::factory()->complete()->create();
+it('fails with the message of the action', function () {
+    partialMock(HoldReleaseAction::class, function (MockInterface $mock) {
+        $mock->shouldReceive('handle')->andThrow(new ReleaseNotFoundException('No release.'));
+    });
 
-    artisan("release:hold $release->repository")->assertFailed();
-
-    expect($release->fresh()->state)->toBe(ReleaseState::COMPLETE);
+    artisan('release:hold nethsecurity')
+        ->expectsOutput('No release.')
+        ->assertFailed();
 });

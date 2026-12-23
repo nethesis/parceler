@@ -7,8 +7,8 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Release;
-use App\ReleaseState;
+use App\Actions\OverrideReleaseAction;
+use App\Exceptions\ReleaseNotFoundException;
 use Illuminate\Console\Command;
 
 class OverrideRelease extends Command
@@ -30,25 +30,16 @@ class OverrideRelease extends Command
     /**
      * Execute the console command.
      */
-    public function handle(): int
+    public function handle(OverrideReleaseAction $overrideRelease): int
     {
-        $repository = $this->argument('repository');
-        $rolling = Release::query()->rolling($repository)->first();
-        $waiting = Release::query()->waiting($repository)->first();
-        if (is_null($rolling) || is_null($waiting)) {
-            $this->error("Repository '$repository' needs both a rolling and a waiting release.");
+        try {
+            $release = $overrideRelease->handle($this->argument('repository'));
+        } catch (ReleaseNotFoundException $e) {
+            $this->error($e->getMessage());
 
             return self::FAILURE;
         }
-        // keeping the rolling release id keeps the machine tickets, so the same machines get the fix first
-        $percentage = config("repositories.repositories.$repository.rollout.steps")[0];
-        $rolling->update([
-            'snapshot_id' => $waiting->snapshot_id,
-            'percentage' => $percentage,
-            'state' => ReleaseState::ROLLING,
-        ]);
-        $waiting->delete();
-        $this->info("Release of '$repository' restarted at $percentage%.");
+        $this->info("Release of '$release->repository' restarted at $release->percentage%.");
 
         return self::SUCCESS;
     }

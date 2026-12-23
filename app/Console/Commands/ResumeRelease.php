@@ -7,8 +7,8 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Release;
-use App\ReleaseState;
+use App\Actions\ResumeReleaseAction;
+use App\Exceptions\ReleaseNotFoundException;
 use Illuminate\Console\Command;
 
 class ResumeRelease extends Command
@@ -30,17 +30,16 @@ class ResumeRelease extends Command
     /**
      * Execute the console command.
      */
-    public function handle(): int
+    public function handle(ResumeReleaseAction $resumeRelease): int
     {
-        $repository = $this->argument('repository');
-        $release = Release::query()->rolling($repository)->first();
-        if ($release?->state !== ReleaseState::HELD) {
-            $this->error("Repository '$repository' has no held release.");
+        try {
+            $release = $resumeRelease->handle($this->argument('repository'));
+        } catch (ReleaseNotFoundException $e) {
+            $this->error($e->getMessage());
 
             return self::FAILURE;
         }
-        $release->update(['state' => ReleaseState::ROLLING]);
-        $this->info("Release of '$repository' resumed from $release->percentage%.");
+        $this->info("Release of '$release->repository' resumed from $release->percentage%.");
 
         return self::SUCCESS;
     }

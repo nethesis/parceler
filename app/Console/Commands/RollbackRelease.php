@@ -7,8 +7,8 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Release;
-use App\ReleaseState;
+use App\Actions\RollbackReleaseAction;
+use App\Exceptions\ReleaseNotFoundException;
 use Illuminate\Console\Command;
 
 class RollbackRelease extends Command
@@ -30,17 +30,16 @@ class RollbackRelease extends Command
     /**
      * Execute the console command.
      */
-    public function handle(): int
+    public function handle(RollbackReleaseAction $rollbackRelease): int
     {
-        $repository = $this->argument('repository');
-        $release = Release::query()->rolling($repository)->first();
-        if (is_null($release)) {
-            $this->error("Repository '$repository' has no rolling or held release.");
+        try {
+            $release = $rollbackRelease->handle($this->argument('repository'));
+        } catch (ReleaseNotFoundException $e) {
+            $this->error($e->getMessage());
 
             return self::FAILURE;
         }
-        $release->update(['state' => ReleaseState::ROLLED_BACK]);
-        $this->info("Release of '$repository' rolled back.");
+        $this->info("Release of '$release->repository' rolled back.");
 
         return self::SUCCESS;
     }

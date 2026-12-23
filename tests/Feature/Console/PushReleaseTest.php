@@ -1,42 +1,47 @@
 <?php
 
+use App\Actions\PushReleaseAction;
+use App\Exceptions\InvalidPercentageException;
+use App\Exceptions\ReleaseNotFoundException;
 use App\Models\Release;
-use App\ReleaseState;
+use Mockery\MockInterface;
 
 use function Pest\Laravel\artisan;
+use function Pest\Laravel\partialMock;
 
-it('completes the release when no percentage is given', function () {
-    $release = Release::factory()->create(['percentage' => 5]);
+it('pushes the release to the percentage, 100 by default', function (string $command, int $percentage) {
+    partialMock(PushReleaseAction::class, function (MockInterface $mock) use ($percentage) {
+        $mock->shouldReceive('handle')->once()->with('nethsecurity', $percentage)
+            ->andReturn(new Release(['repository' => 'nethsecurity', 'percentage' => $percentage]));
+    });
 
-    artisan("release:push $release->repository")->assertSuccessful();
-
-    expect($release->fresh()->state)->toBe(ReleaseState::COMPLETE);
-});
-
-it('pushes a held release to the given percentage keeping it held', function () {
-    $release = Release::factory()->held()->create(['percentage' => 5]);
-
-    artisan("release:push $release->repository 50")->assertSuccessful();
-
-    $release->refresh();
-    expect($release->percentage)->toBe(50)
-        ->and($release->state)->toBe(ReleaseState::HELD);
-});
-
-it('rejects a percentage that does not move the release forward', function (string $percentage) {
-    $release = Release::factory()->create(['percentage' => 25]);
-
-    artisan("release:push $release->repository $percentage")->assertFailed();
-
-    expect($release->fresh()->percentage)->toBe(25);
+    artisan($command)
+        ->expectsOutput("Release of 'nethsecurity' pushed to $percentage%.")
+        ->assertSuccessful();
 })->with([
-    'lower' => ['10'],
-    'above 100' => ['150'],
-    'not a number' => ['half'],
+    'given' => ['release:push nethsecurity 50', 50],
+    'default' => ['release:push nethsecurity', 100],
 ]);
 
-it('fails when there is no rolling or held release', function () {
-    $release = Release::factory()->complete()->create();
+it('rejects a percentage that is not a number', function () {
+    partialMock(PushReleaseAction::class, function (MockInterface $mock) {
+        $mock->shouldNotReceive('handle');
+    });
 
-    artisan("release:push $release->repository")->assertFailed();
+    artisan('release:push nethsecurity half')
+        ->expectsOutput('Percentage must be a number.')
+        ->assertFailed();
 });
+
+it('fails with the message of the action', function (Exception $exception) {
+    partialMock(PushReleaseAction::class, function (MockInterface $mock) use ($exception) {
+        $mock->shouldReceive('handle')->andThrow($exception);
+    });
+
+    artisan('release:push nethsecurity')
+        ->expectsOutput($exception->getMessage())
+        ->assertFailed();
+})->with([
+    'no release' => fn () => new ReleaseNotFoundException('No release.'),
+    'invalid percentage' => fn () => new InvalidPercentageException('Invalid percentage.'),
+]);

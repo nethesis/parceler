@@ -1,28 +1,30 @@
 <?php
 
+use App\Actions\RollbackReleaseAction;
+use App\Exceptions\ReleaseNotFoundException;
 use App\Models\Release;
-use App\Models\Snapshot;
-use App\ReleaseState;
+use Mockery\MockInterface;
 
 use function Pest\Laravel\artisan;
+use function Pest\Laravel\partialMock;
 
-it('rolls back the rolling release to the last complete one', function () {
-    $complete = Release::factory()->complete()->create();
-    $rolling = Release::factory()->create([
-        'snapshot_id' => Snapshot::factory()->create(['repository' => $complete->repository]),
-        'percentage' => 25,
-    ]);
+it('prints the rolled back release', function () {
+    partialMock(RollbackReleaseAction::class, function (MockInterface $mock) {
+        $mock->shouldReceive('handle')->once()->with('nethsecurity')
+            ->andReturn(new Release(['repository' => 'nethsecurity']));
+    });
 
-    artisan("release:rollback $complete->repository")->assertSuccessful();
-
-    expect($rolling->fresh()->state)->toBe(ReleaseState::ROLLED_BACK)
-        ->and(Release::pathFor($complete->repository, 'NETH-1'))->toBe($complete->snapshot->path);
+    artisan('release:rollback nethsecurity')
+        ->expectsOutput("Release of 'nethsecurity' rolled back.")
+        ->assertSuccessful();
 });
 
-it('fails when there is no rolling or held release', function () {
-    $release = Release::factory()->complete()->create();
+it('fails with the message of the action', function () {
+    partialMock(RollbackReleaseAction::class, function (MockInterface $mock) {
+        $mock->shouldReceive('handle')->andThrow(new ReleaseNotFoundException('No release.'));
+    });
 
-    artisan("release:rollback $release->repository")->assertFailed();
-
-    expect($release->fresh()->state)->toBe(ReleaseState::COMPLETE);
+    artisan('release:rollback nethsecurity')
+        ->expectsOutput('No release.')
+        ->assertFailed();
 });

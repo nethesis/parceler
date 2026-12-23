@@ -7,8 +7,9 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Release;
-use App\ReleaseState;
+use App\Actions\PushReleaseAction;
+use App\Exceptions\InvalidPercentageException;
+use App\Exceptions\ReleaseNotFoundException;
 use Illuminate\Console\Command;
 
 class PushRelease extends Command
@@ -30,26 +31,22 @@ class PushRelease extends Command
     /**
      * Execute the console command.
      */
-    public function handle(): int
+    public function handle(PushReleaseAction $pushRelease): int
     {
-        $repository = $this->argument('repository');
-        $release = Release::query()->rolling($repository)->first();
-        if (is_null($release)) {
-            $this->error("Repository '$repository' has no rolling or held release.");
-
-            return self::FAILURE;
-        }
         $percentage = filter_var($this->argument('percentage'), FILTER_VALIDATE_INT);
-        if ($percentage === false || $percentage <= $release->percentage || $percentage > 100) {
-            $this->error("Percentage must be a number above $release->percentage and up to 100.");
+        if ($percentage === false) {
+            $this->error('Percentage must be a number.');
 
             return self::FAILURE;
         }
-        $release->update([
-            'percentage' => $percentage,
-            'state' => $percentage === 100 ? ReleaseState::COMPLETE : $release->state,
-        ]);
-        $this->info("Release of '$repository' pushed to $percentage%.");
+        try {
+            $release = $pushRelease->handle($this->argument('repository'), $percentage);
+        } catch (ReleaseNotFoundException|InvalidPercentageException $e) {
+            $this->error($e->getMessage());
+
+            return self::FAILURE;
+        }
+        $this->info("Release of '$release->repository' pushed to $release->percentage%.");
 
         return self::SUCCESS;
     }
