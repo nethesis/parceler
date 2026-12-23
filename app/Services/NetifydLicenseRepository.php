@@ -8,8 +8,8 @@
 namespace App\Services;
 
 use App\Entitlements;
+use App\Exceptions\NetifydLicenseException;
 use App\NetifydLicenseType;
-use Exception;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
@@ -19,7 +19,7 @@ class NetifydLicenseRepository
     public function __construct(private string $endpoint, private string $apiKey) {}
 
     /**
-     * @throws Exception
+     * @throws NetifydLicenseException
      */
     public function listLicenses(): array
     {
@@ -29,12 +29,12 @@ class NetifydLicenseRepository
                 ->throw()
                 ->json('data');
         } catch (ConnectionException|RequestException $e) {
-            throw new Exception('Could not list licenses from netifyd: '.$e->getMessage());
+            throw new NetifydLicenseException('Could not list licenses from netifyd: '.$e->getMessage());
         }
     }
 
     /**
-     * @throws Exception
+     * @throws NetifydLicenseException
      */
     public function createLicense(NetifydLicenseType $licenseType): array
     {
@@ -49,12 +49,12 @@ class NetifydLicenseRepository
                 ])->throw()
                 ->json('data');
         } catch (ConnectionException|RequestException $e) {
-            throw new Exception('Could not create license on netifyd: '.$e->getMessage());
+            throw new NetifydLicenseException('Could not create license on netifyd: '.$e->getMessage());
         }
     }
 
     /**
-     * @throws Exception
+     * @throws NetifydLicenseException
      */
     public function renewLicense(NetifydLicenseType $licenseType, string $serial): array
     {
@@ -66,7 +66,7 @@ class NetifydLicenseRepository
                 ->json('data');
 
         } catch (ConnectionException|RequestException $e) {
-            throw new Exception('Could not renew license on netifyd: '.$e->getMessage());
+            throw new NetifydLicenseException('Could not renew license on netifyd: '.$e->getMessage());
         }
     }
 
@@ -97,7 +97,7 @@ class NetifydLicenseRepository
     /**
      * Delete a license by serial.
      *
-     * @throws Exception
+     * @throws NetifydLicenseException
      */
     public function deleteLicense(string $serial): void
     {
@@ -106,7 +106,7 @@ class NetifydLicenseRepository
                 ->delete($this->endpoint.'/api/v2/integrator/licenses/'.$serial)
                 ->throw();
         } catch (ConnectionException|RequestException $e) {
-            throw new Exception('Could not delete license on netifyd: '.$e->getMessage());
+            throw new NetifydLicenseException('Could not delete license on netifyd: '.$e->getMessage());
         }
     }
 }
