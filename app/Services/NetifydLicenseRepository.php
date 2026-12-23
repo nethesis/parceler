@@ -35,7 +35,7 @@ class NetifydLicenseRepository
     {
         try {
             return Http::withHeader('x-api-key', $this->apiKey)
-                ->post(config('netifyd.endpoint').'/api/v2/integrator/licenses', [
+                ->post($this->endpoint.'/api/v2/integrator/licenses', [
                     'format' => 'object',
                     'issued_to' => $licenseType->label(),
                     'duration_days' => $licenseType->durationDays(),
@@ -54,8 +54,8 @@ class NetifydLicenseRepository
     public function renewLicense(NetifydLicenseType $licenseType, string $serial): array
     {
         try {
-            return Http::withHeader('x-api-key', config('netifyd.api-key'))
-                ->post(config('netifyd.endpoint').'/api/v2/integrator/licenses/'.$serial.'/renew', [
+            return Http::withHeader('x-api-key', $this->apiKey)
+                ->post($this->endpoint.'/api/v2/integrator/licenses/'.$serial.'/renew', [
                     'expire_at' => now()->utc()->startOfDay()->addDays($licenseType->durationDays())->subDay()->toDateString(),
                 ])->throw()
                 ->json('data');
@@ -98,7 +98,7 @@ class NetifydLicenseRepository
     {
         try {
             Http::withHeader('x-api-key', $this->apiKey)
-                ->delete(config('netifyd.endpoint').'/api/v2/integrator/licenses/'.$serial)
+                ->delete($this->endpoint.'/api/v2/integrator/licenses/'.$serial)
                 ->throw();
         } catch (ConnectionException|RequestException $e) {
             throw new Exception('Could not delete license on netifyd: '.$e->getMessage());

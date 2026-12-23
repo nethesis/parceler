@@ -103,7 +103,7 @@ describe('controller testing', function () {
             'issued_to' => NetifydLicenseType::ENTERPRISE->label(),
             'serial' => 'EXAMPLE-ENTERPRISE-SERIAL',
             'expire_at' => [
-                'unix' => now()->addDays(2)->unix(),
+                'unix' => now()->addDays(6)->unix(),
             ],
             'entitlements' => ['netify-proc-aggregator', 'netify-proc-flow-actions'],
         ];
@@ -117,7 +117,7 @@ describe('controller testing', function () {
         withBasicAuth('system-id', 'secret')
             ->get('/api/netifyd/community/license')
             ->assertOk()
-            ->json($license);
+            ->assertJson($license);
     });
 
     it('handles errors from netifyd server', function () {
@@ -138,7 +138,7 @@ describe('controller testing', function () {
             'issued_to' => NetifydLicenseType::ENTERPRISE->label(),
             'serial' => 'EXAMPLE-ENTERPRISE-SERIAL',
             'expire_at' => [
-                'unix' => now()->addDays(2)->unix(),
+                'unix' => now()->addDays(6)->unix(),
             ],
             'entitlements' => ['netify-proc-aggregator', 'netify-proc-flow-actions'],
         ];
@@ -153,7 +153,7 @@ describe('controller testing', function () {
         withBasicAuth('system-id', 'secret')
             ->get('/api/netifyd/community/license')
             ->assertOk()
-            ->json($license);
+            ->assertJson($license);
     });
 
     it('license not found', function () {
