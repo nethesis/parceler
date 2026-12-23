@@ -11,6 +11,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\artisan;
 use function Pest\Laravel\get;
+use function Pest\Laravel\post;
 use function Pest\Laravel\travelTo;
 use function Pest\Laravel\withoutVite;
 
@@ -132,6 +133,7 @@ it('returns the progress of the rollout, whatever the filters', function () {
 
     actingAs(User::factory()->create())->get('/releases?statuses[]=complete&to=2026-12-01')->assertInertia(fn (Assert $page) => $page
         ->where('rollout', [
+            'repository' => 'nethsecurity',
             'pulled_at' => '2026-12-09T00:00:00',
             'status' => 'rolling',
             'percentage' => 5,
@@ -173,3 +175,38 @@ it('returns the last rollout when nothing is rolling out', function () {
 it('returns no rollout before the first release', function () {
     actingAs(User::factory()->create())->get('/releases')->assertInertia(fn (Assert $page) => $page->where('rollout', null));
 });
+
+it('requires signing in to change the rollout', function (string $action) {
+    $release = Release::factory()->create(['repository' => 'nethsecurity']);
+
+    post("/releases/nethsecurity/$action")->assertRedirect('/login');
+
+    expect($release->refresh()->state)->toBe(ReleaseState::ROLLING);
+})->with(['hold', 'resume']);
+
+it('holds the rolling release', function () {
+    $release = Release::factory()->create(['repository' => 'nethsecurity']);
+
+    actingAs(User::factory()->create())->from('/releases?page=2')->post('/releases/nethsecurity/hold')
+        ->assertRedirect('/releases?page=2');
+
+    expect($release->refresh()->state)->toBe(ReleaseState::HELD);
+});
+
+it('resumes the held release', function () {
+    $release = Release::factory()->held()->create(['repository' => 'nethsecurity']);
+
+    actingAs(User::factory()->create())->from('/releases?page=2')->post('/releases/nethsecurity/resume')
+        ->assertRedirect('/releases?page=2');
+
+    expect($release->refresh()->state)->toBe(ReleaseState::ROLLING);
+});
+
+it('goes back without changes when the release completed in the meantime', function (string $action) {
+    $release = Release::factory()->complete()->create(['repository' => 'nethsecurity']);
+
+    actingAs(User::factory()->create())->from('/releases')->post("/releases/nethsecurity/$action")
+        ->assertRedirect('/releases');
+
+    expect($release->refresh()->state)->toBe(ReleaseState::COMPLETE);
+})->with(['hold', 'resume']);

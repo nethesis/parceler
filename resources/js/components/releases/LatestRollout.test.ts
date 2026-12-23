@@ -2,23 +2,31 @@ import { describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser';
 import { render } from 'vitest-browser-vue';
 
-import LatestRollout from '@/components/releases/LatestRollout.vue';
+import LatestRollout, {
+    type Rollout,
+} from '@/components/releases/LatestRollout.vue';
+
+function renderRollout(status: Rollout['status'], processing = false) {
+    return render(LatestRollout, {
+        props: {
+            rollout: {
+                repository: 'nethsecurity',
+                pulled_at: '2026-12-01T00:00:00',
+                status,
+                percentage: 25,
+                steps: [
+                    { percentage: 25, reached_at: '2026-12-02T02:00:00' },
+                    { percentage: 100, reached_at: null },
+                ],
+            },
+            processing,
+        },
+    });
+}
 
 describe('LatestRollout', () => {
     it('shows how far the release got and when it reached each step', async () => {
-        await render(LatestRollout, {
-            props: {
-                rollout: {
-                    pulled_at: '2026-12-01T00:00:00',
-                    status: 'held',
-                    percentage: 25,
-                    steps: [
-                        { percentage: 25, reached_at: '2026-12-02T02:00:00' },
-                        { percentage: 100, reached_at: null },
-                    ],
-                },
-            },
-        });
+        await renderRollout('held');
 
         await expect
             .element(page.getByText('Held', { exact: false }))
@@ -29,5 +37,46 @@ describe('LatestRollout', () => {
         await expect
             .element(page.getByText('100%', { exact: false }))
             .toBeVisible();
+    });
+
+    it('holds a rolling release', async () => {
+        const screen = await renderRollout('rolling');
+
+        await page.getByRole('button', { name: 'Hold release' }).click();
+
+        expect(screen.emitted('hold')).toHaveLength(1);
+        expect(screen.emitted('resume')).toBeUndefined();
+    });
+
+    it('resumes a held release', async () => {
+        const screen = await renderRollout('held');
+
+        await page.getByRole('button', { name: 'Resume release' }).click();
+
+        expect(screen.emitted('resume')).toHaveLength(1);
+        expect(screen.emitted('hold')).toBeUndefined();
+    });
+
+    it.each(['complete', 'rolled_back'] as const)(
+        'has no actions on a %s release',
+        async (status) => {
+            await renderRollout(status);
+
+            await expect.element(page.getByText('25%').first()).toBeVisible();
+            expect(page.getByRole('button').elements()).toHaveLength(0);
+        },
+    );
+
+    it('cannot be held twice', async () => {
+        await renderRollout('rolling', true);
+
+        await expect
+            .element(
+                page.getByRole('button', {
+                    name: 'Hold release',
+                    exact: false,
+                }),
+            )
+            .toBeDisabled();
     });
 });

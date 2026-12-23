@@ -1,5 +1,6 @@
 <script lang="ts">
 export type Rollout = {
+    repository: string;
     pulled_at: string;
     status: 'rolling' | 'held' | 'complete' | 'rolled_back';
     percentage: number;
@@ -8,13 +9,21 @@ export type Rollout = {
 </script>
 
 <script setup lang="ts">
-import { NeCard } from '@nethesis/vue-components';
+import { faCirclePause, faCirclePlay } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
+import { NeButton, NeCard } from '@nethesis/vue-components';
 import VisAxis from '@unovis/vue/components/axis';
 import VisStackedBar from '@unovis/vue/components/stacked-bar';
 import VisXYContainer from '@unovis/vue/containers/xy-container';
 
 const props = defineProps<{
     rollout: Rollout;
+    processing: boolean;
+}>();
+
+const emit = defineEmits<{
+    hold: [];
+    resume: [];
 }>();
 
 const reachedAndLeft = [
@@ -82,5 +91,29 @@ function formatDate(date: string) {
                 tick-text-hide-overlapping
             />
         </VisXYContainer>
+        <NeButton
+            v-if="rollout.status === 'rolling'"
+            class="mt-4"
+            :loading="processing"
+            :disabled="processing"
+            @click="emit('hold')"
+        >
+            <template #prefix>
+                <FontAwesomeIcon :icon="faCirclePause" aria-hidden="true" />
+            </template>
+            {{ $t('releases.hold_release') }}
+        </NeButton>
+        <NeButton
+            v-else-if="rollout.status === 'held'"
+            class="mt-4"
+            :loading="processing"
+            :disabled="processing"
+            @click="emit('resume')"
+        >
+            <template #prefix>
+                <FontAwesomeIcon :icon="faCirclePlay" aria-hidden="true" />
+            </template>
+            {{ $t('releases.resume_release') }}
+        </NeButton>
     </NeCard>
 </template>

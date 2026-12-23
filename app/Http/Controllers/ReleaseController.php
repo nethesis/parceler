@@ -7,6 +7,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\HoldReleaseAction;
+use App\Actions\ResumeReleaseAction;
+use App\Exceptions\ReleaseNotFoundException;
 use App\Http\Resources\RolloutResource;
 use App\Models\Release;
 use App\Models\ReleaseChange;
@@ -14,6 +17,7 @@ use App\Models\Snapshot;
 use App\PastReleaseStatus;
 use App\ReleaseState;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -63,10 +67,32 @@ class ReleaseController extends Controller
         ]);
     }
 
+    public function hold(string $repository, HoldReleaseAction $holdRelease): RedirectResponse
+    {
+        try {
+            $holdRelease->handle($repository);
+        } catch (ReleaseNotFoundException) {
+            // the page was out of date, going back shows the current state
+        }
+
+        return back();
+    }
+
+    public function resume(string $repository, ResumeReleaseAction $resumeRelease): RedirectResponse
+    {
+        try {
+            $resumeRelease->handle($repository);
+        } catch (ReleaseNotFoundException) {
+            // the page was out of date, going back shows the current state
+        }
+
+        return back();
+    }
+
     /**
      * The rollout in progress, or the last one when nothing is rolling out.
      *
-     * @return array{pulled_at: string, status: ReleaseState, percentage: int, steps: Collection<int, array{percentage: int, reached_at: string|null}>}|null
+     * @return array{repository: string, pulled_at: string, status: ReleaseState, percentage: int, steps: Collection<int, array{percentage: int, reached_at: string|null}>}|null
      */
     private function latestRollout(): ?array
     {
@@ -85,6 +111,7 @@ class ReleaseController extends Controller
             ->values();
 
         return [
+            'repository' => $release->repository,
             ...RolloutResource::make($release)->resolve(),
             'steps' => $steps->map(fn (int $step): array => [
                 'percentage' => $step,

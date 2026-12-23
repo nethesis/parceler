@@ -67,6 +67,8 @@
         "ended": "Ended",
         "latest_rollout": "Latest rollout",
         "latest_rollout_description": "Machines reached by the release pulled on {date}.",
+        "hold_release": "Hold release",
+        "resume_release": "Resume release",
         "status_rolling": "Rolling",
         "status_held": "Held",
         "status_complete": "Complete",

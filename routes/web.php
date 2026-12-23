@@ -20,6 +20,8 @@ Route::inertia('/', 'Welcome');
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/releases', [ReleaseController::class, 'index'])->name('releases');
+    Route::post('/releases/{repository}/hold', [ReleaseController::class, 'hold'])->name('releases.hold');
+    Route::post('/releases/{repository}/resume', [ReleaseController::class, 'resume'])->name('releases.resume');
     Route::resource('tickets', TicketOverrideController::class)
         ->except(['create', 'show', 'edit'])
         ->parameters(['tickets' => 'ticketOverride']);

@@ -34,3 +34,18 @@ it('stays on the page the url points to', function () {
         ->assertSee('11 - 11 of 11')
         ->assertQueryStringMissing('per_page');
 });
+
+it('holds and resumes the rolling release', function () {
+    $release = Release::factory()->create(['repository' => 'nethsecurity', 'percentage' => 25]);
+    actingAs(User::factory()->create());
+
+    $page = visit('/releases')
+        ->click('Hold release')
+        ->assertSee('Resume release');
+    expect($release->refresh()->state)->toBe(ReleaseState::HELD);
+
+    $page->click('Resume release')
+        ->assertSee('Hold release')
+        ->assertNoSmoke();
+    expect($release->refresh()->state)->toBe(ReleaseState::ROLLING);
+});

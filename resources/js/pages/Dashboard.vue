@@ -18,7 +18,7 @@ import AppShell from '@/components/shell/AppShell.vue';
 defineOptions({ layout: AppShell });
 
 defineProps<{
-    rollout: Omit<Rollout, 'steps'> | null;
+    rollout: Omit<Rollout, 'repository' | 'steps'> | null;
     nextStep: { percentage: number; at: string } | null;
     waiting: { pulled_at: string } | null;
 }>();

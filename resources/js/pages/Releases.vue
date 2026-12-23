@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { NeHeading } from '@nethesis/vue-components';
 
 import LatestRollout, {
@@ -24,6 +24,8 @@ const props = defineProps<{
     rollout: Rollout | null;
 }>();
 
+const rolloutForm = useForm({});
+
 function load(filters: PastReleaseFilters, perPage: number, page: number) {
     router.get(
         '/releases',
@@ -37,6 +39,18 @@ function load(filters: PastReleaseFilters, perPage: number, page: number) {
         { preserveState: true, preserveScroll: true, replace: true },
     );
 }
+
+function holdRelease() {
+    rolloutForm.post(`/releases/${props.rollout?.repository}/hold`, {
+        preserveScroll: true,
+    });
+}
+
+function resumeRelease() {
+    rolloutForm.post(`/releases/${props.rollout?.repository}/resume`, {
+        preserveScroll: true,
+    });
+}
 </script>
 
 <template>
@@ -49,7 +63,10 @@ function load(filters: PastReleaseFilters, perPage: number, page: number) {
         <LatestRollout
             v-if="props.rollout"
             :rollout="props.rollout"
+            :processing="rolloutForm.processing"
             class="mb-6"
+            @hold="holdRelease"
+            @resume="resumeRelease"
         />
         <PastReleases
             :releases="props.releases.data"
