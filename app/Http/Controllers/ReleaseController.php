@@ -7,6 +7,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\RolloutResource;
 use App\Models\Release;
 use App\Models\ReleaseChange;
 use App\Models\Snapshot;
@@ -88,9 +89,7 @@ class ReleaseController extends Controller
             ->values();
 
         return [
-            'pulled_at' => $release->snapshot->started_at->format('Y-m-d\TH:i:s'),
-            'status' => $release->state,
-            'percentage' => $release->percentage,
+            ...RolloutResource::make($release)->resolve(),
             'steps' => $steps->map(fn (int $step): array => [
                 'percentage' => $step,
                 'reached_at' => $changes->first(fn (ReleaseChange $change): bool => $change->percentage >= $step)?->created_at->format('Y-m-d\TH:i:s'),

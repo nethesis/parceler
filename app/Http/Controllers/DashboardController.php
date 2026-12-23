@@ -7,6 +7,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\RolloutResource;
 use App\Models\Release;
 use App\ReleaseState;
 use Illuminate\Support\Carbon;
@@ -28,11 +29,7 @@ class DashboardController extends Controller
         $waiting = $rollout ? Release::query()->with('snapshot')->waiting($rollout->repository)->first() : null;
 
         return Inertia::render('Dashboard', [
-            'rollout' => $rollout ? [
-                'pulled_at' => $rollout->snapshot->started_at->format('Y-m-d\TH:i:s'),
-                'status' => $rollout->state,
-                'percentage' => $rollout->percentage,
-            ] : null,
+            'rollout' => $rollout ? RolloutResource::make($rollout)->resolve() : null,
             'nextStep' => match ($rollout?->state) {
                 ReleaseState::ROLLING => $this->nextStep($rollout),
                 ReleaseState::HELD => null,
