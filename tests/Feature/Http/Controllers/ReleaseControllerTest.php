@@ -118,7 +118,7 @@ it('filters by the days of the given timezone', function (string $timezone) {
 
     actingAs(User::factory()->create())->get("/releases?from=2026-12-02&to=2026-12-02&timezone=$timezone")->assertInertia(fn (Assert $page) => $page
         ->where('releases.data', fn ($releases) => $releases->pluck('id')->all() === [$last->id, $first->id]));
-})->with(['America/New_York', 'Asia/Calcutta']);
+})->with(['America/New_York', 'Europe/Rome']);
 
 it('leaves out a snapshot still being pulled', function () {
     Snapshot::factory()->pulling()->create();
