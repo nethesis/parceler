@@ -36,6 +36,15 @@ it('rejects a wrong password', function () {
     assertGuest();
 });
 
+it('rejects a deleted user', function () {
+    $user = User::factory()->trashed()->create();
+
+    post('/login', ['email' => $user->email, 'password' => 'password'])
+        ->assertSessionHasErrors('email');
+
+    assertGuest();
+});
+
 it('locks out after too many failed attempts', function () {
     $user = User::factory()->create();
 

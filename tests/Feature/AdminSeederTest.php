@@ -31,6 +31,14 @@ it('leaves an existing admin untouched', function () {
         ->and($admin->fresh()->password)->toBe($admin->password);
 });
 
+it('does not create the admin when another user exists', function () {
+    $user = User::factory()->create(['email' => 'alice@example.com']);
+
+    seed(AdminSeeder::class);
+
+    expect(User::sole()->is($user))->toBeTrue();
+});
+
 it('fails without credentials', function () {
     Config::set('auth.admin.password', null);
 

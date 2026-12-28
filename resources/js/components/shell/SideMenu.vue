@@ -4,6 +4,7 @@ import {
     faCamera,
     faHouse,
     faTicket,
+    faUserGroup,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { Link } from '@inertiajs/vue3';
@@ -21,6 +22,7 @@ const items = computed(() => [
     { href: '/releases', label: t('releases.title'), icon: faBoxesStacked },
     { href: '/snapshots', label: t('snapshots.title'), icon: faCamera },
     { href: '/tickets', label: t('tickets.title'), icon: faTicket },
+    { href: '/users', label: t('users.title'), icon: faUserGroup },
 ]);
 </script>
 

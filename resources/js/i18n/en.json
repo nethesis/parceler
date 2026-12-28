@@ -150,5 +150,21 @@
         "no_tickets_found": "No tickets found",
         "no_tickets": "No tickets configured",
         "no_tickets_description": "Systems without a fixed ticket get a different one for each release."
+    },
+    "users": {
+        "title": "Users",
+        "description": "List of users who can sign in, including name and email.",
+        "name": "Name",
+        "email": "Email",
+        "current_user": "{name} (you)",
+        "edit_user": "Edit user",
+        "delete_user": "Delete user",
+        "delete_user_description": "User {name} will be deleted and won't be able to sign in anymore.",
+        "user_updated": "User updated",
+        "user_updated_description": "User {name} has been updated.",
+        "user_deleted": "User deleted",
+        "user_deleted_description": "User {name} has been deleted.",
+        "enter_name": "Enter a name",
+        "enter_email": "Enter an email"
     }
 }

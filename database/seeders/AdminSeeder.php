@@ -9,7 +9,7 @@ use RuntimeException;
 class AdminSeeder extends Seeder
 {
     /**
-     * Create the admin account, leaving it untouched when it already exists.
+     * Create the admin account when there are no users.
      */
     public function run(): void
     {
@@ -20,9 +20,8 @@ class AdminSeeder extends Seeder
             throw new RuntimeException('ADMIN_EMAIL and ADMIN_PASSWORD must be set to create the admin.');
         }
 
-        User::firstOrCreate(
-            ['email' => $email],
-            ['name' => 'Admin', 'password' => $password],
-        );
+        if (User::query()->doesntExist()) {
+            User::create(['name' => 'Admin', 'email' => $email, 'password' => $password]);
+        }
     }
 }

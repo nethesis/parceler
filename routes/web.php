@@ -5,6 +5,7 @@ use App\Http\Controllers\ReleaseController;
 use App\Http\Controllers\RepositoryController;
 use App\Http\Controllers\SnapshotController;
 use App\Http\Controllers\TicketOverrideController;
+use App\Http\Controllers\UserController;
 use App\Http\Middleware\CommunityLicenceCheck;
 use App\Http\Middleware\EnterpriseLicenceCheck;
 use App\Http\Middleware\ForceBasicAuth;
@@ -27,6 +28,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('tickets', TicketOverrideController::class)
         ->except(['create', 'show', 'edit'])
         ->parameters(['tickets' => 'ticketOverride']);
+    Route::resource('users', UserController::class)->only(['index', 'update', 'destroy']);
 });
 
 Route::middleware(ForceBasicAuth::class)->withoutMiddleware([
