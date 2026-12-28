@@ -15,7 +15,7 @@ use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
-#[Timeout(3600)]
+#[Timeout(600)]
 class PruneSnapshots implements ShouldQueue
 {
     use Queueable;

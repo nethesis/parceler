@@ -23,7 +23,7 @@ use League\Flysystem\FileAttributes;
 use League\Flysystem\StorageAttributes;
 use Throwable;
 
-#[Timeout(3600)]
+#[Timeout(600)]
 #[Tries(3)]
 #[Backoff(60, 300)]
 class PullRepository implements ShouldBeUnique, ShouldQueue
