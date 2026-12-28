@@ -37,7 +37,9 @@
         "enter_email": "Enter your email",
         "enter_password": "Enter your password",
         "cannot_sign_in": "Cannot sign in",
-        "sign_in": "Sign in"
+        "sign_in": "Sign in",
+        "password_set": "Password set",
+        "password_set_description": "Sign in with your new password."
     },
     "shell": {
         "open_menu": "Open menu",
@@ -151,12 +153,39 @@
         "no_tickets": "No tickets configured",
         "no_tickets_description": "Systems without a fixed ticket get a different one for each release."
     },
+    "new_password": {
+        "set_password": "Set password",
+        "email": "Email",
+        "current_password": "Current password",
+        "new_password": "New password",
+        "confirm_new_password": "Confirm new password",
+        "enter_current_password": "Enter your current password",
+        "requirements_not_met": "Choose a password that meets all requirements",
+        "passwords_do_not_match": "Passwords do not match",
+        "cannot_set_password": "Cannot set password",
+        "min_length": "At least {min} characters",
+        "uppercase": "At least one uppercase letter (A-Z)",
+        "lowercase": "At least one lowercase letter (a-z)",
+        "number": "At least one number (0-9)",
+        "special_character": "At least one special character (!{'@'}#$%…)",
+        "requirement_met": "Requirement met",
+        "requirement_not_met": "Requirement not met"
+    },
+    "account": {
+        "title": "Account",
+        "details": "Details",
+        "go_to_users": "Go to @:{'users.title'}",
+        "change_password": "Change password",
+        "password_changed": "Password changed",
+        "password_changed_description": "Your password has been changed."
+    },
     "users": {
         "title": "Users",
         "description": "List of users who can sign in, including name and email.",
         "name": "Name",
         "email": "Email",
         "current_user": "{name} (you)",
+        "create_user": "Create user",
         "edit_user": "Edit user",
         "delete_user": "Delete user",
         "delete_user_description": "User {name} will be deleted and won't be able to sign in anymore.",
@@ -165,6 +194,11 @@
         "user_deleted": "User deleted",
         "user_deleted_description": "User {name} has been deleted.",
         "enter_name": "Enter a name",
-        "enter_email": "Enter an email"
+        "enter_email": "Enter an email",
+        "create_password_link": "Create password link",
+        "password_link": "Password link",
+        "password_link_description": "Send this link to {name} to set a password. It works once, until {date}, and it won't be shown again.",
+        "copy_link": "Copy link",
+        "link_copied": "Link copied"
     }
 }

@@ -36,3 +36,35 @@ it('edits and deletes a user', function () {
         ->assertNoSmoke();
     assertSoftDeleted($user);
 });
+
+it('creates a user, who sets the password from the link and signs in', function () {
+    actingAs(User::factory()->create(['name' => 'Bob']));
+
+    $page = visit('/users')
+        ->click('Create user')
+        ->fill('form input >> nth=0', 'Alice')
+        ->fill('form input >> nth=1', 'alice@example.com')
+        ->click('form button[type=submit]')
+        ->assertSee('Send this link to Alice')
+        ->assertNoSmoke();
+    $url = $page->value('[role=dialog] input');
+    $page->click('[role=dialog] button:has-text("Close") >> nth=-1')
+        ->assertDontSee('Send this link to Alice')
+        ->assertSeeIn('[role=grid]', 'alice@example.com')
+        ->click('Open account menu')
+        ->click('Sign out')
+        ->assertPathIs('/');
+
+    $page->navigate(parse_url($url, PHP_URL_PATH).'?'.parse_url($url, PHP_URL_QUERY))
+        ->assertValue('input[type=email]', 'alice@example.com')
+        ->fill('input[autocomplete=new-password] >> nth=0', 'New-passw0rd')
+        ->fill('input[autocomplete=new-password] >> nth=1', 'New-passw0rd')
+        ->click('form button[type=submit]')
+        ->assertPathIs('/login')
+        ->assertSee('Sign in with your new password.')
+        ->fill('input[type=email]', 'alice@example.com')
+        ->fill('input[type=password]', 'New-passw0rd')
+        ->click('form button[type=submit]')
+        ->assertSee('Welcome, Alice')
+        ->assertNoSmoke();
+});

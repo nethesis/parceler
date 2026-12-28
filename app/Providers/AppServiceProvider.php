@@ -15,6 +15,7 @@ use Illuminate\Foundation\DevCommands;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -48,6 +49,9 @@ class AppServiceProvider extends ServiceProvider
 
         DevCommands::register('docker compose up redis', 'redis');
         DevCommands::artisan('schedule:work', 'scheduler');
+
+        // NewPasswordForm.vue shows these rules, keep them in sync
+        Password::defaults(fn (): Password => Password::min(8)->mixedCase()->numbers()->symbols());
 
         RateLimiter::for('netifyd', function (): Limit {
             $hour = now()->hour;

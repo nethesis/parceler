@@ -19,6 +19,7 @@ import type { User } from '@/components/users/UsersTable.vue';
 
 const props = defineProps<{
     isShown: boolean;
+    /** The user to edit, null to create one */
     user: User | null;
     /** What the server refused */
     errors: Partial<UserValues>;
@@ -93,7 +94,7 @@ function save() {
 <template>
     <NeSideDrawer
         :is-shown="isShown"
-        :title="$t('users.edit_user')"
+        :title="user ? $t('users.edit_user') : $t('users.create_user')"
         :close-aria-label="$t('common.close')"
         @show="focusFirstField"
         @close="emit('close')"
@@ -135,7 +136,7 @@ function save() {
                     :disabled="processing"
                     :loading="processing"
                 >
-                    {{ $t('common.save') }}
+                    {{ user ? $t('common.save') : $t('common.create') }}
                 </NeButton>
             </div>
         </form>

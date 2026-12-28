@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 
 import LoginForm from '@/components/auth/LoginForm.vue';
 
 const { t } = useI18n();
+
+const page = usePage();
 
 const form = useForm({
     email: '',
@@ -31,6 +33,7 @@ function signIn() {
                 v-model:email="form.email"
                 v-model:password="form.password"
                 :error-message="form.errors.email"
+                :password-set="page.flash.passwordSet"
                 :processing="form.processing"
                 @submit="signIn"
             />

@@ -3,6 +3,7 @@ import {
     faArrowRightFromBracket,
     faBars,
     faChevronDown,
+    faCircleUser,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { NeAvatar, NeDropdown, NeTooltip } from '@nethesis/vue-components';
@@ -16,6 +17,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     openSidebar: [];
+    openAccount: [];
     signOut: [];
 }>();
 
@@ -25,6 +27,12 @@ const topBarButtonClasses =
     'flex rounded-full p-2.5 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-50 transition-colors duration-(--duration-small) focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-hidden dark:focus-visible:ring-primary-300';
 
 const accountMenuOptions = computed(() => [
+    {
+        id: 'account',
+        label: t('account.title'),
+        icon: faCircleUser,
+        action: () => emit('openAccount'),
+    },
     {
         id: 'signOut',
         label: t('shell.sign_out'),

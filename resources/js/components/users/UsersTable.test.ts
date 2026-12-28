@@ -32,6 +32,7 @@ async function renderTable(props = {}) {
 describe('UsersTable', () => {
     it.each([
         ['Edit', 'edit'],
+        ['Create password link', 'createPasswordLink'],
         ['Delete', 'delete'],
     ])('emits the user of the row on %s', async (item, event) => {
         const screen = await renderTable();

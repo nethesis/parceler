@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\Password;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -8,7 +9,9 @@ use function Pest\Laravel\assertNotSoftDeleted;
 use function Pest\Laravel\assertSoftDeleted;
 use function Pest\Laravel\delete;
 use function Pest\Laravel\get;
+use function Pest\Laravel\post;
 use function Pest\Laravel\put;
+use function Pest\Laravel\travelTo;
 use function Pest\Laravel\withoutVite;
 
 beforeEach(function () {
@@ -19,10 +22,12 @@ it('requires signing in', function () {
     $user = User::factory()->create(['name' => 'Alice']);
 
     get('/users')->assertRedirect('/login');
+    post('/users', ['name' => 'Bob', 'email' => 'bob@example.com'])->assertRedirect('/login');
+    post("/users/$user->id/password-link")->assertRedirect('/login');
     put("/users/$user->id", ['name' => 'Bob', 'email' => 'bob@example.com'])->assertRedirect('/login');
     delete("/users/$user->id")->assertRedirect('/login');
 
-    expect($user->fresh()->name)->toBe('Alice');
+    expect(User::sole()->name)->toBe('Alice');
     assertNotSoftDeleted($user);
 });
 
@@ -59,6 +64,59 @@ it('redirects a page past the last one to the last one', function () {
 it('rejects a page size that is not offered', function () {
     actingAs(User::factory()->create())->get('/users?per_page=1000')->assertSessionHasErrors('per_page');
 });
+
+it('creates a user and gives the link to set the password', function (bool $deleted) {
+    if ($deleted) {
+        User::factory()->trashed()->create(['email' => 'alice@example.com']);
+    }
+    travelTo('2026-12-28 10:00:00');
+
+    actingAs(User::factory()->create())->from('/users')
+        ->post('/users', ['name' => 'Alice', 'email' => 'Alice@Example.com'])
+        ->assertRedirect('/users')
+        ->assertInertiaFlash('passwordLink.name', 'Alice')
+        ->assertInertiaFlash('passwordLink.expires_at', '2026-12-29T10:00:00.000000Z')
+        ->assertInertiaFlash('passwordLink.url');
+
+    expect(User::where('email', 'alice@example.com')->sole()->name)->toBe('Alice');
+})->with(['new' => false, 'deleted before' => true]);
+
+it('does not create a user with an invalid name or email', function (array $values, string $field) {
+    actingAs(User::factory()->create(['email' => 'bob@example.com']))
+        ->post('/users', ['name' => 'Alice', 'email' => 'alice@example.com', ...$values])
+        ->assertSessionHasErrors($field);
+
+    expect(User::count())->toBe(1);
+})->with([
+    'missing name' => [['name' => ''], 'name'],
+    'missing email' => [['email' => ''], 'email'],
+    'malformed email' => [['email' => 'alice'], 'email'],
+    'email of another user' => [['email' => 'BOB@example.com'], 'email'],
+]);
+
+it('gives a new password link for a user, who keeps the password until it is used', function () {
+    $user = User::factory()->create(['name' => 'Alice']);
+
+    actingAs(User::factory()->create())->from('/users')
+        ->post("/users/$user->id/password-link")
+        ->assertRedirect('/users')
+        ->assertInertiaFlash('passwordLink.name', 'Alice')
+        ->assertInertiaFlash('passwordLink.url');
+
+    expect($user->fresh()->password)->toBe($user->password);
+});
+
+it('drops the password link when the email changes', function (string $email, bool $works) {
+    $user = User::factory()->create(['email' => 'alice@example.com']);
+    $token = Password::createToken($user);
+
+    actingAs(User::factory()->create())->put("/users/$user->id", ['name' => 'Alice', 'email' => $email]);
+
+    expect(Password::tokenExists($user, $token))->toBe($works);
+})->with([
+    'changed' => ['fox@example.com', false],
+    'unchanged' => ['alice@example.com', true],
+]);
 
 it('changes the name and the email of a user', function () {
     $user = User::factory()->create();

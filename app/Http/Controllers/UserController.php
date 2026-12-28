@@ -7,9 +7,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\CreatePasswordLinkAction;
+use App\Actions\CreateUserAction;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -50,23 +53,52 @@ class UserController extends Controller
         ]);
     }
 
+    public function store(Request $request, CreateUserAction $createUser, CreatePasswordLinkAction $createPasswordLink): RedirectResponse
+    {
+        // Fortify lowercases the email on sign in, so it must be stored that way
+        $request->merge(['email' => $request->string('email')->lower()->toString()]);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)->withoutTrashed()],
+        ], [
+            'email.unique' => 'This email is already used by another user',
+        ]);
+        $user = $createUser->handle($validated['name'], $validated['email']);
+        Inertia::flash('passwordLink', $createPasswordLink->handle($user));
+
+        return back();
+    }
+
     public function update(Request $request, User $user): RedirectResponse
     {
         // Fortify lowercases the email on sign in, so it must be stored that way
         $request->merge(['email' => $request->string('email')->lower()->toString()]);
 
-        $user->update($request->validate([
+        $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)->ignore($user)],
         ], [
             'email.unique' => 'This email is already used by another user, or by a deleted one',
-        ]));
+        ]);
+        if ($validated['email'] !== $user->email) {
+            // the link belongs to the email, whoever gets this one next must not inherit it
+            Password::deleteToken($user);
+        }
+        $user->update($validated);
         Inertia::flash('toast', [
             'kind' => 'success',
             'title' => 'users.user_updated',
             'description' => 'users.user_updated_description',
             'params' => ['name' => $user->name],
         ]);
+
+        return back();
+    }
+
+    public function createPasswordLink(User $user, CreatePasswordLinkAction $createPasswordLink): RedirectResponse
+    {
+        Inertia::flash('passwordLink', $createPasswordLink->handle($user));
 
         return back();
     }

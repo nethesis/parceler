@@ -12,6 +12,8 @@ import { useI18n } from 'vue-i18n';
 
 defineProps<{
     errorMessage?: string;
+    /** True right after setting the password from a link */
+    passwordSet?: boolean;
     processing: boolean;
 }>();
 
@@ -57,6 +59,12 @@ function signIn() {
                 kind="error"
                 :title="t('login.cannot_sign_in')"
                 :description="errorMessage"
+            />
+            <NeInlineNotification
+                v-else-if="passwordSet"
+                kind="success"
+                :title="t('login.password_set')"
+                :description="t('login.password_set_description')"
             />
             <NeTextInput
                 ref="emailRef"

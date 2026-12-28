@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ReleaseController;
 use App\Http\Controllers\RepositoryController;
+use App\Http\Controllers\SetPasswordController;
 use App\Http\Controllers\SnapshotController;
 use App\Http\Controllers\TicketOverrideController;
 use App\Http\Controllers\UserController;
@@ -19,7 +21,12 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::inertia('/', 'Welcome');
 
-Route::middleware('auth')->group(function () {
+Route::middleware('guest')->group(function () {
+    Route::get('/set-password/{token}', [SetPasswordController::class, 'edit'])->name('password.edit');
+    Route::post('/set-password', [SetPasswordController::class, 'update'])->name('password.update');
+});
+
+Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/releases', [ReleaseController::class, 'index'])->name('releases');
     Route::post('/releases/{repository}/hold', [ReleaseController::class, 'hold'])->name('releases.hold');
@@ -28,7 +35,10 @@ Route::middleware('auth')->group(function () {
     Route::resource('tickets', TicketOverrideController::class)
         ->except(['create', 'show', 'edit'])
         ->parameters(['tickets' => 'ticketOverride']);
-    Route::resource('users', UserController::class)->only(['index', 'update', 'destroy']);
+    Route::resource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::post('/users/{user}/password-link', [UserController::class, 'createPasswordLink'])->name('users.password-link');
+    Route::get('/account', [AccountController::class, 'show'])->name('account');
+    Route::put('/account/password', [AccountController::class, 'updatePassword'])->name('account.password');
 });
 
 Route::middleware(ForceBasicAuth::class)->withoutMiddleware([

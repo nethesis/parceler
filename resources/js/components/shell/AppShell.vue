@@ -133,6 +133,7 @@ function signOut() {
                 :name="user.name"
                 :email="user.email"
                 @open-sidebar="sidebarOpen = true"
+                @open-account="router.get('/account')"
                 @sign-out="signOut"
             />
             <main class="py-10">

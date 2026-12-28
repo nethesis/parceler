@@ -9,7 +9,11 @@ export type User = {
 </script>
 
 <script setup lang="ts">
-import { faPenToSquare, faTrash } from '@fortawesome/free-solid-svg-icons';
+import {
+    faKey,
+    faPenToSquare,
+    faTrash,
+} from '@fortawesome/free-solid-svg-icons';
 import {
     NeDropdown,
     type NeDropdownItem,
@@ -32,6 +36,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     edit: [user: User];
+    createPasswordLink: [user: User];
     delete: [user: User];
     selectPage: [page: number];
     selectPageSize: [pageSize: number];
@@ -46,6 +51,12 @@ function menuItems(user: User): NeDropdownItem[] {
             label: t('common.edit'),
             icon: faPenToSquare,
             action: () => emit('edit', user),
+        },
+        {
+            id: 'createPasswordLink',
+            label: t('users.create_password_link'),
+            icon: faKey,
+            action: () => emit('createPasswordLink', user),
         },
         {
             id: 'delete',

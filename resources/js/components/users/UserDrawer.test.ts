@@ -39,6 +39,20 @@ describe('UserDrawer', () => {
         ]);
     });
 
+    it('creates a user', async () => {
+        const screen = await renderDrawer({ user: null });
+        await expect.element(name).toHaveValue('');
+        await expect.element(email).toHaveValue('');
+
+        await name.fill('Bob');
+        await email.fill('bob@example.com');
+        await page.getByRole('button', { name: 'Create' }).click();
+
+        expect(screen.emitted('save')).toEqual([
+            [{ name: 'Bob', email: 'bob@example.com' }],
+        ]);
+    });
+
     it('asks for the missing fields, focuses the first one and does not save', async () => {
         const screen = await renderDrawer();
         await name.fill('');
