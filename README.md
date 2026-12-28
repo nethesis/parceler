@@ -102,10 +102,7 @@ This installs the dependencies, creates `.env` from `.env.example`, starts Redis
 migrations and builds the frontend.
 
 Most of the environment variables are self-explanatory, and there's no need to change their defaults unless explicitly
-told so. However, there are a few that you might want to change:
-
-- `APP_TIMEZONE`: The timezone to use for the app. Pulls run at midnight, releases step forward at 02:00 and snapshots
-  are pruned at 23:00 of this timezone.
+told so.
 
 The public bucket defaults to the NethSecurity one, it can be changed with `UPSTREAM_BUCKET`, `UPSTREAM_ENDPOINT`,
 `UPSTREAM_REGION` and `UPSTREAM_URL` (the public address files not mirrored are redirected to).
@@ -161,6 +158,10 @@ While most values are self-explanatory, there are a few that you need to manuall
   using `php artisan key:generate --show`.
 - `APP_URL`: The full URL where the application is reached from, while most of the functionalities will work with a
   wrong value, the url generation is based off this value.
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD`: The account to sign in to the dashboard with. It's created on the first start,
+  changing these values later doesn't update it. The `php` container doesn't start without them.
+- `SESSION_SECURE_COOKIE`: Set it to `true` when the service is reached over HTTPS, so the session cookie is never
+  sent over plain HTTP.
 
 ### Container Configuration
 
@@ -236,11 +237,11 @@ Repositories are configured in `config/repositories.php`, the key is the name us
   `latest_release`) are always mirrored. Anything else is redirected to the public CDN.
 - `exclude_versions`: directories that are never mirrored, even if they're semver.
 - `rollout.steps`: percentage of machines that get a new release on each rollout night, the last one must be `100`.
-- `rollout.nights`: weekdays a release steps forward, at 02:00.
+- `rollout.nights`: weekdays a release steps forward, at 02:00 UTC.
 
 ### Pulling
 
-Repositories are pulled every day at midnight. To pull a repository now:
+Repositories are pulled every day at midnight UTC. To pull a repository now:
 
 ```bash
 php artisan repository:pull {repository}
@@ -292,7 +293,7 @@ php artisan release:ticket {system_id} {ticket}
 php artisan release:ticket {system_id}
 ```
 
-Snapshots older than the complete one, or left without a release, are pruned every night at 23:00: the first night
+Snapshots older than the complete one, or left without a release, are pruned every night at 23:00 UTC: the first night
 they're marked as unreachable, the next one their files are deleted. The newest snapshot is always kept.
 
 ### When a release breaks something

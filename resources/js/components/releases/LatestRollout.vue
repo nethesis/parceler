@@ -16,6 +16,8 @@ import VisAxis from '@unovis/vue/components/axis';
 import VisStackedBar from '@unovis/vue/components/stacked-bar';
 import VisXYContainer from '@unovis/vue/containers/xy-container';
 
+import DateTime from '@/components/common/DateTime.vue';
+
 const props = defineProps<{
     rollout: Rollout;
     processing: boolean;
@@ -36,31 +38,25 @@ function formatStep(percentage: number | Date) {
         (step) => step.percentage === percentage,
     );
     const day = step?.reached_at
-        ? new Date(step.reached_at).toLocaleDateString('en-GB', {
+        ? new Intl.DateTimeFormat(navigator.language, {
               day: 'numeric',
               month: 'short',
-          })
+          }).format(new Date(step.reached_at))
         : '-';
     return `${percentage}%\n${day}`;
-}
-
-function formatDate(date: string) {
-    return new Date(date).toLocaleString('en-GB', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    });
 }
 </script>
 
 <template>
-    <NeCard
-        :title="$t('releases.latest_rollout')"
-        :description="
-            $t('releases.latest_rollout_description', {
-                date: formatDate(rollout.pulled_at),
-            })
-        "
-    >
+    <NeCard :title="$t('releases.latest_rollout')">
+        <i18n-t
+            keypath="releases.latest_rollout_description"
+            tag="p"
+            scope="global"
+            class="mb-3 text-tertiary-neutral"
+        >
+            <template #date><DateTime :date="rollout.pulled_at" /></template>
+        </i18n-t>
         <p class="mb-3 flex items-baseline gap-2">
             <span class="text-3xl font-medium text-primary-neutral">
                 {{ rollout.percentage }}%

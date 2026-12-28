@@ -34,9 +34,9 @@ it('shows the rolling release, its next step and the waiting release', function 
 
     actingAs(User::factory()->create())->get('/dashboard')->assertInertia(fn (Assert $page) => $page
         ->component('Dashboard')
-        ->where('rollout', ['pulled_at' => '2026-12-08T00:00:00', 'status' => 'rolling', 'percentage' => 10])
-        ->where('nextStep', ['percentage' => 25, 'at' => '2026-12-10T02:00:00'])
-        ->where('waiting', ['pulled_at' => '2026-12-09T00:00:00']));
+        ->where('rollout', ['pulled_at' => Carbon::parse('2026-12-08 00:00')->toISOString(), 'status' => 'rolling', 'percentage' => 10])
+        ->where('nextStep', ['percentage' => 25, 'at' => Carbon::parse('2026-12-10 02:00')->toISOString()])
+        ->where('waiting', ['pulled_at' => Carbon::parse('2026-12-09 00:00')->toISOString()]));
 });
 
 it('has no next step while the release is held', function () {
@@ -49,7 +49,7 @@ it('has no next step while the release is held', function () {
     actingAs(User::factory()->create())->get('/dashboard')->assertInertia(fn (Assert $page) => $page
         ->where('rollout.status', 'held')
         ->where('nextStep', null)
-        ->where('waiting', ['pulled_at' => '2026-12-09T00:00:00']));
+        ->where('waiting', ['pulled_at' => Carbon::parse('2026-12-09 00:00')->toISOString()]));
 });
 
 it('starts the waiting release next when the last rollout ended', function (ReleaseState $state) {

@@ -15,6 +15,7 @@ import {
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import DateTime, { formatDate } from '@/components/common/DateTime.vue';
 import AppShell from '@/components/shell/AppShell.vue';
 import SnapshotFilesFilter, {
     type SnapshotFileFilters,
@@ -55,13 +56,6 @@ const isFiltered = computed(
         props.filters.changes.length > 0,
 );
 
-function formatDate(date: string) {
-    return new Date(date).toLocaleString('en-GB', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    });
-}
-
 function load(filters: SnapshotFileFilters, perPage: number, page: number) {
     router.get(
         `/snapshots/${props.snapshot.id}`,
@@ -100,16 +94,26 @@ function resetFilters() {
                 {{ name }}
             </span>
         </nav>
-        <NeHeading tag="h3" class="mb-2">{{ name }}</NeHeading>
+        <NeHeading tag="h3" class="mb-2">
+            <i18n-t keypath="snapshots.snapshot_name" scope="global">
+                <template #repository>{{ snapshot.repository }}</template>
+                <template #date>
+                    <DateTime :date="snapshot.pulled_at" />
+                </template>
+            </i18n-t>
+        </NeHeading>
         <p class="mb-2 text-sm"><SnapshotStatus :state="snapshot.state" /></p>
-        <p class="mb-8 max-w-2xl text-tertiary-neutral">
-            {{
-                previousPulledAt
-                    ? $t('snapshots.compared_with', {
-                          date: formatDate(previousPulledAt),
-                      })
-                    : $t('snapshots.first_snapshot')
-            }}
+        <i18n-t
+            v-if="previousPulledAt"
+            keypath="snapshots.compared_with"
+            tag="p"
+            scope="global"
+            class="mb-8 max-w-2xl text-tertiary-neutral"
+        >
+            <template #date><DateTime :date="previousPulledAt" /></template>
+        </i18n-t>
+        <p v-else class="mb-8 max-w-2xl text-tertiary-neutral">
+            {{ $t('snapshots.first_snapshot') }}
         </p>
         <NeEmptyState
             v-if="!files.total && !isFiltered"

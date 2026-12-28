@@ -25,6 +25,7 @@
         "clear_filter": "Clear filter",
         "try_different_words": "Try different or fewer words.",
         "details": "Details",
+        "utc_date": "{date} UTC",
         "breadcrumb": "Breadcrumb"
     },
     "login": {

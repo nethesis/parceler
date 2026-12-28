@@ -33,6 +33,9 @@ function load(filters: PastReleaseFilters, perPage: number, page: number) {
             statuses: filters.statuses,
             from: filters.from ?? undefined,
             to: filters.to ?? undefined,
+            timezone: filters.from
+                ? Intl.DateTimeFormat().resolvedOptions().timeZone
+                : undefined,
             per_page: perPage === 10 ? undefined : perPage,
             page: page === 1 ? undefined : page,
         },

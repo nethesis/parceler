@@ -37,11 +37,14 @@ class ReleaseController extends Controller
             'statuses.*' => [Rule::enum(PastReleaseStatus::class)],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
+            // browsers can still use the old names, such as Asia/Calcutta
+            'timezone' => ['nullable', 'timezone:all_with_bc'],
             'per_page' => ['integer', Rule::in([5, 10, 25, 50, 100])],
         ]);
         $statuses = $validated['statuses'] ?? [];
         $from = $validated['from'] ?? null;
         $to = $validated['to'] ?? null;
+        $timezone = $validated['timezone'] ?? config('app.timezone');
 
         $releases = Snapshot::query()
             ->select(['id', 'started_at'])
@@ -50,8 +53,8 @@ class ReleaseController extends Controller
             ->withMax('releaseChanges', 'percentage')
             ->with('releases')
             ->when($statuses, fn (Builder $query) => $query->endedAs(array_map(PastReleaseStatus::from(...), $statuses)))
-            ->when($from, fn (Builder $query) => $query->where('started_at', '>=', Carbon::parse($from)))
-            ->when($to, fn (Builder $query) => $query->where('started_at', '<', Carbon::parse($to)->addDay()))
+            ->when($from, fn (Builder $query) => $query->where('started_at', '>=', Carbon::parse($from, $timezone)->setTimezone(config('app.timezone'))))
+            ->when($to, fn (Builder $query) => $query->where('started_at', '<', Carbon::parse($to, $timezone)->addDay()->setTimezone(config('app.timezone'))))
             ->latest('started_at')
             ->paginate((int) ($validated['per_page'] ?? 10));
 
@@ -134,14 +137,12 @@ class ReleaseController extends Controller
             ...RolloutResource::make($release)->resolve(),
             'steps' => $steps->map(fn (int $step): array => [
                 'percentage' => $step,
-                'reached_at' => $changes->first(fn (ReleaseChange $change): bool => $change->percentage >= $step)?->created_at->format('Y-m-d\TH:i:s'),
+                'reached_at' => $changes->first(fn (ReleaseChange $change): bool => $change->percentage >= $step)?->created_at->toISOString(),
             ]),
         ];
     }
 
     /**
-     * Dates have no offset, so the browser shows them in the timezone of the rollout schedule.
-     *
      * @return array{id: int, pulled_at: string, status: PastReleaseStatus, percentage: int|null, ended_at: string|null}
      */
     private function pastRelease(Snapshot $snapshot): array
@@ -159,10 +160,10 @@ class ReleaseController extends Controller
 
         return [
             'id' => $snapshot->id,
-            'pulled_at' => $snapshot->started_at->format('Y-m-d\TH:i:s'),
+            'pulled_at' => $snapshot->started_at->toISOString(),
             'status' => $status,
             'percentage' => $status === PastReleaseStatus::REPLACED ? null : $percentage,
-            'ended_at' => $endedAt?->format('Y-m-d\TH:i:s'),
+            'ended_at' => $endedAt?->toISOString(),
         ];
     }
 }

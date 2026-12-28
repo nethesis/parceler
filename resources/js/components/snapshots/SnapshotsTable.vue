@@ -21,6 +21,7 @@ import {
     NeTableRow,
 } from '@nethesis/vue-components';
 
+import DateTime from '@/components/common/DateTime.vue';
 import SnapshotStatus, {
     type SnapshotState,
 } from '@/components/snapshots/SnapshotStatus.vue';
@@ -37,13 +38,6 @@ const emit = defineEmits<{
     selectPage: [page: number];
     selectPageSize: [pageSize: number];
 }>();
-
-function formatDate(date: string) {
-    return new Date(date).toLocaleString('en-GB', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    });
-}
 
 // TODO: Remove this check once NePaginator stops emitting selectPageSize on mount
 function selectPageSize(pageSize: number) {
@@ -66,7 +60,7 @@ function selectPageSize(pageSize: number) {
         <NeTableBody>
             <NeTableRow v-for="snapshot in snapshots" :key="snapshot.id">
                 <NeTableCell :data-label="$t('snapshots.pull_date')">
-                    {{ formatDate(snapshot.pulled_at) }}
+                    <DateTime :date="snapshot.pulled_at" />
                 </NeTableCell>
                 <NeTableCell :data-label="$t('snapshots.repository')">
                     {{ snapshot.repository }}

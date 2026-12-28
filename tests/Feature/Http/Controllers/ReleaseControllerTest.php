@@ -42,6 +42,11 @@ function runAt(string $date, string $command): void
     artisan($command)->assertSuccessful();
 }
 
+function utc(string $date): string
+{
+    return Carbon::parse($date)->toISOString();
+}
+
 /**
  * One past release for each status, plus the complete, rolling and waiting ones in use.
  */
@@ -74,10 +79,10 @@ it('lists how each past release ended, newest first, without the ones in use', f
         ->component('Releases')
         ->where('releases.total', 4)
         ->where('releases.data', fn ($releases) => $releases->map(fn ($release) => collect($release)->except('id')->all())->all() === [
-            ['pulled_at' => '2026-12-04T00:00:00', 'status' => 'rolled_back', 'percentage' => 25, 'ended_at' => '2026-12-06T10:00:00'],
-            ['pulled_at' => '2026-12-03T00:00:00', 'status' => 'overridden', 'percentage' => 5, 'ended_at' => '2026-12-04T10:00:00'],
-            ['pulled_at' => '2026-12-02T00:00:00', 'status' => 'replaced', 'percentage' => null, 'ended_at' => '2026-12-03T00:00:00'],
-            ['pulled_at' => '2026-12-01T00:00:00', 'status' => 'complete', 'percentage' => 100, 'ended_at' => '2026-12-01T00:00:00'],
+            ['pulled_at' => utc('2026-12-04 00:00'), 'status' => 'rolled_back', 'percentage' => 25, 'ended_at' => utc('2026-12-06 10:00')],
+            ['pulled_at' => utc('2026-12-03 00:00'), 'status' => 'overridden', 'percentage' => 5, 'ended_at' => utc('2026-12-04 10:00')],
+            ['pulled_at' => utc('2026-12-02 00:00'), 'status' => 'replaced', 'percentage' => null, 'ended_at' => utc('2026-12-03 00:00')],
+            ['pulled_at' => utc('2026-12-01 00:00'), 'status' => 'complete', 'percentage' => 100, 'ended_at' => utc('2026-12-01 00:00')],
         ]));
 });
 
@@ -85,14 +90,14 @@ it('filters the past releases', function (string $query, array $pulledAt) {
     releaseHistory();
 
     actingAs(User::factory()->create())->get("/releases?$query")->assertInertia(fn (Assert $page) => $page
-        ->where('releases.data', fn ($releases) => $releases->pluck('pulled_at')->all() === $pulledAt));
+        ->where('releases.data', fn ($releases) => $releases->pluck('pulled_at')->all() === array_map(utc(...), $pulledAt)));
 })->with([
-    'complete' => ['statuses[]=complete', ['2026-12-01T00:00:00']],
-    'rolled back' => ['statuses[]=rolled_back', ['2026-12-04T00:00:00']],
-    'overridden' => ['statuses[]=overridden', ['2026-12-03T00:00:00']],
-    'replaced' => ['statuses[]=replaced', ['2026-12-02T00:00:00']],
-    'more statuses' => ['statuses[]=replaced&statuses[]=complete', ['2026-12-02T00:00:00', '2026-12-01T00:00:00']],
-    'pull date, both days included' => ['from=2026-12-02&to=2026-12-03', ['2026-12-03T00:00:00', '2026-12-02T00:00:00']],
+    'complete' => ['statuses[]=complete', ['2026-12-01 00:00']],
+    'rolled back' => ['statuses[]=rolled_back', ['2026-12-04 00:00']],
+    'overridden' => ['statuses[]=overridden', ['2026-12-03 00:00']],
+    'replaced' => ['statuses[]=replaced', ['2026-12-02 00:00']],
+    'more statuses' => ['statuses[]=replaced&statuses[]=complete', ['2026-12-02 00:00', '2026-12-01 00:00']],
+    'pull date, both days included' => ['from=2026-12-02&to=2026-12-03', ['2026-12-03 00:00', '2026-12-02 00:00']],
     'status and pull date' => ['statuses[]=complete&from=2026-12-02', []],
 ]);
 
@@ -103,6 +108,17 @@ it('shows a release replaced before its changes were recorded without an end dat
         ->where('releases.data.0.status', 'replaced')
         ->where('releases.data.0.ended_at', null));
 });
+
+it('filters by the days of the given timezone', function (string $timezone) {
+    $firstMinute = Carbon::parse('2026-12-02 00:00', $timezone)->setTimezone(config('app.timezone'));
+    Snapshot::factory()->create(['started_at' => $firstMinute->copy()->subMinute()]);
+    $first = Snapshot::factory()->create(['started_at' => $firstMinute]);
+    $last = Snapshot::factory()->create(['started_at' => $firstMinute->copy()->addDay()->subMinute()]);
+    Snapshot::factory()->create(['started_at' => $firstMinute->copy()->addDay()]);
+
+    actingAs(User::factory()->create())->get("/releases?from=2026-12-02&to=2026-12-02&timezone=$timezone")->assertInertia(fn (Assert $page) => $page
+        ->where('releases.data', fn ($releases) => $releases->pluck('id')->all() === [$last->id, $first->id]));
+})->with(['America/New_York', 'Asia/Calcutta']);
 
 it('leaves out a snapshot still being pulled', function () {
     Snapshot::factory()->pulling()->create();
@@ -125,6 +141,7 @@ it('rejects invalid filters', function (string $query, string $field) {
 })->with([
     'unknown status' => ['statuses[]=rolling', 'statuses.0'],
     'malformed date' => ['from=yesterday', 'from'],
+    'unknown timezone' => ['timezone=Mars/Base', 'timezone'],
     'unlisted page size' => ['per_page=1000', 'per_page'],
 ]);
 
@@ -134,11 +151,11 @@ it('returns the progress of the rollout, whatever the filters', function () {
     actingAs(User::factory()->create())->get('/releases?statuses[]=complete&to=2026-12-01')->assertInertia(fn (Assert $page) => $page
         ->where('rollout', [
             'repository' => 'nethsecurity',
-            'pulled_at' => '2026-12-09T00:00:00',
+            'pulled_at' => utc('2026-12-09 00:00'),
             'status' => 'rolling',
             'percentage' => 5,
             'steps' => [
-                ['percentage' => 5, 'reached_at' => '2026-12-09T02:00:00'],
+                ['percentage' => 5, 'reached_at' => utc('2026-12-09 02:00')],
                 ['percentage' => 10, 'reached_at' => null],
                 ['percentage' => 25, 'reached_at' => null],
                 ['percentage' => 50, 'reached_at' => null],
@@ -153,10 +170,10 @@ it('adds a step for a release pushed to another percentage, reaching the ones it
 
     actingAs(User::factory()->create())->get('/releases')->assertInertia(fn (Assert $page) => $page
         ->where('rollout.steps', fn ($steps) => $steps->pluck('reached_at', 'percentage')->all() === [
-            5 => '2026-12-09T02:00:00',
-            10 => '2026-12-11T10:00:00',
-            25 => '2026-12-11T10:00:00',
-            30 => '2026-12-11T10:00:00',
+            5 => utc('2026-12-09 02:00'),
+            10 => utc('2026-12-11 10:00'),
+            25 => utc('2026-12-11 10:00'),
+            30 => utc('2026-12-11 10:00'),
             50 => null,
             100 => null,
         ]));
@@ -167,7 +184,7 @@ it('returns the last rollout when nothing is rolling out', function () {
     runAt('2026-12-11 10:00', 'release:rollback nethsecurity');
 
     actingAs(User::factory()->create())->get('/releases')->assertInertia(fn (Assert $page) => $page
-        ->where('rollout.pulled_at', '2026-12-09T00:00:00')
+        ->where('rollout.pulled_at', utc('2026-12-09 00:00'))
         ->where('rollout.status', 'rolled_back')
         ->where('rollout.percentage', 5));
 });

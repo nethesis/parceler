@@ -25,7 +25,7 @@ class RolloutResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'pulled_at' => $this->snapshot->started_at->format('Y-m-d\TH:i:s'),
+            'pulled_at' => $this->snapshot->started_at->toISOString(),
             'status' => $this->state,
             'percentage' => $this->percentage,
         ];

@@ -44,6 +44,8 @@ import {
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import DateTime from '@/components/common/DateTime.vue';
+
 const props = defineProps<{
     releases: PastRelease[];
     total: number;
@@ -127,13 +129,6 @@ function toDay(date: Date) {
     return `${date.getFullYear()}-${month}-${day}`;
 }
 
-function formatDate(date: string) {
-    return new Date(date).toLocaleString('en-GB', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    });
-}
-
 // TODO: Remove this check once NePaginator stops emitting selectPageSize on mount
 function selectPageSize(pageSize: number) {
     if (pageSize !== props.pageSize) {
@@ -173,7 +168,6 @@ function resetFilters() {
                 :label="$t('releases.pull_date')"
                 :presets="pullDatePresets"
                 :max="toDay(new Date())"
-                locale="en-GB"
             />
             <NeButton
                 kind="tertiary"
@@ -212,7 +206,7 @@ function resetFilters() {
             <NeTableBody>
                 <NeTableRow v-for="release in releases" :key="release.id">
                     <NeTableCell :data-label="$t('releases.pull_date')">
-                        {{ formatDate(release.pulled_at) }}
+                        <DateTime :date="release.pulled_at" />
                     </NeTableCell>
                     <NeTableCell :data-label="$t('releases.status')">
                         <span class="inline-flex items-center gap-2">
@@ -235,11 +229,11 @@ function resetFilters() {
                         }}
                     </NeTableCell>
                     <NeTableCell :data-label="$t('releases.ended')">
-                        {{
-                            release.ended_at
-                                ? formatDate(release.ended_at)
-                                : '-'
-                        }}
+                        <DateTime
+                            v-if="release.ended_at"
+                            :date="release.ended_at"
+                        />
+                        <template v-else>-</template>
                     </NeTableCell>
                 </NeTableRow>
             </NeTableBody>

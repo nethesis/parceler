@@ -11,11 +11,14 @@ function renderRollout(status: Rollout['status'], processing = false) {
         props: {
             rollout: {
                 repository: 'nethsecurity',
-                pulled_at: '2026-12-01T00:00:00',
+                pulled_at: '2026-12-01T12:00:00.000000Z',
                 status,
                 percentage: 25,
                 steps: [
-                    { percentage: 25, reached_at: '2026-12-02T02:00:00' },
+                    {
+                        percentage: 25,
+                        reached_at: '2026-12-02T12:00:00.000000Z',
+                    },
                     { percentage: 100, reached_at: null },
                 ],
             },
@@ -32,7 +35,7 @@ describe('LatestRollout', () => {
             .element(page.getByText('Held', { exact: false }))
             .toBeVisible();
         await expect
-            .element(page.getByText('2 Dec', { exact: false }))
+            .element(page.getByText('Dec 2', { exact: false }))
             .toBeVisible();
         await expect
             .element(page.getByText('100%', { exact: false }))

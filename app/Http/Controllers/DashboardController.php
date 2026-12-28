@@ -33,10 +33,10 @@ class DashboardController extends Controller
             'rollout' => $rollout ? RolloutResource::make($rollout)->resolve() : null,
             'nextStep' => $nextStep ? [
                 'percentage' => $nextStep['percentage'],
-                'at' => $nextStep['at']->format('Y-m-d\TH:i:s'),
+                'at' => $nextStep['at']->toISOString(),
             ] : null,
             'waiting' => $waiting ? [
-                'pulled_at' => $waiting->snapshot->started_at->format('Y-m-d\TH:i:s'),
+                'pulled_at' => $waiting->snapshot->started_at->toISOString(),
             ] : null,
         ]);
     }

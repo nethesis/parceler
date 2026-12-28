@@ -1,8 +1,10 @@
 <?php
 
 use App\Models\Release;
+use App\Models\Snapshot;
 use App\Models\User;
 use App\ReleaseState;
+use Illuminate\Support\Carbon;
 
 use function Pest\Laravel\actingAs;
 
@@ -50,4 +52,22 @@ it('holds and resumes the rolling release', function () {
         ->assertSee('Release resumed')
         ->assertNoSmoke();
     expect($release->refresh()->state)->toBe(ReleaseState::ROLLING);
+});
+
+it('shows and filters the dates in the language and timezone of the browser, with the UTC one on hover', function () {
+    $pulledAt = Carbon::parse('2026-12-02 03:00', 'UTC')->setTimezone(config('app.timezone'));
+    Snapshot::factory()->create(['started_at' => $pulledAt]);
+    actingAs(User::factory()->create());
+
+    visit('/releases?from=2026-12-01&to=2026-12-01&timezone=America/New_York')
+        ->withTimezone('America/New_York')
+        ->withLocale('it-IT')
+        ->assertSeeIn('[role=grid]', '1 dic 2026, 22:00')
+        ->hover('[role=grid] time[datetime]')
+        ->assertSee('2 dic 2026, 03:00 UTC')
+        ->click('button[aria-haspopup=menu]:has-text("Status")')
+        ->click('label:has-text("Replaced")')
+        ->assertQueryStringHas('timezone', 'America/New_York')
+        ->assertSeeIn('[role=grid]', '1 dic 2026, 22:00')
+        ->assertNoSmoke();
 });
