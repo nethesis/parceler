@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
     faBoxesStacked,
+    faCamera,
     faHouse,
     faTicket,
 } from '@fortawesome/free-solid-svg-icons';
@@ -18,6 +19,7 @@ const { t } = useI18n();
 const items = computed(() => [
     { href: '/dashboard', label: t('dashboard.title'), icon: faHouse },
     { href: '/releases', label: t('releases.title'), icon: faBoxesStacked },
+    { href: '/snapshots', label: t('snapshots.title'), icon: faCamera },
     { href: '/tickets', label: t('tickets.title'), icon: faTicket },
 ]);
 </script>

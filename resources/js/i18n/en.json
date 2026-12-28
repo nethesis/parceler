@@ -23,7 +23,9 @@
         "close": "Close",
         "optional": "Optional",
         "clear_filter": "Clear filter",
-        "try_different_words": "Try different or fewer words."
+        "try_different_words": "Try different or fewer words.",
+        "details": "Details",
+        "breadcrumb": "Breadcrumb"
     },
     "login": {
         "title": "Sign in",
@@ -88,6 +90,35 @@
         "no_past_releases": "No past releases yet",
         "no_past_releases_description": "A release appears here once a newer one takes its place.",
         "no_past_releases_found": "No past releases found"
+    },
+    "snapshots": {
+        "title": "Snapshots",
+        "description": "List of snapshots pulled from the upstream repositories, including status.",
+        "repository": "Repository",
+        "pull_date": "Pull date",
+        "status": "Status",
+        "status_pulling": "Pulling",
+        "status_ready": "Ready",
+        "status_unreachable": "Unreachable",
+        "status_deleted": "Deleted",
+        "no_snapshots": "No snapshots yet",
+        "no_snapshots_description": "A snapshot appears here when a repository changes upstream.",
+        "snapshot_name": "{repository}, {date}",
+        "compared_with": "Changes are compared with the snapshot pulled on {date}.",
+        "first_snapshot": "This is the first snapshot of the repository, so every file is added.",
+        "files": "Files",
+        "path": "Path",
+        "size": "Size",
+        "version": "Version",
+        "change": "Change",
+        "change_added": "Added",
+        "change_changed": "Changed",
+        "change_unchanged": "Unchanged",
+        "change_removed": "Removed",
+        "filter_files": "Filter files",
+        "no_files": "No files",
+        "no_files_description": "This snapshot has no files.",
+        "no_files_found": "No files found"
     },
     "tickets": {
         "title": "Tickets",

@@ -16,6 +16,10 @@ class ReleaseSeeder extends Seeder
 {
     private const REPOSITORY = 'sample';
 
+    private const PACKAGES = [
+        'adblock', 'busybox', 'curl', 'dnsmasq-full', 'dropbear', 'firewall4', 'haproxy', 'mwan3', 'netifyd', 'openvpn', 'snort3', 'strongswan',
+    ];
+
     /**
      * Replays the last 90 days of releases of a sample repository, for development only.
      */
@@ -67,8 +71,32 @@ class ReleaseSeeder extends Seeder
             'started_at' => now(),
             'path' => self::REPOSITORY.'/'.now()->format('YmdHis'),
             'state' => SnapshotState::READY,
-            'manifest' => [],
+            'manifest' => $this->manifest(Snapshot::where('repository', self::REPOSITORY)->count()),
         ]);
         SnapshotReady::dispatch($snapshot);
+    }
+
+    /**
+     * Made up files of two versions: each pull updates one package and the indexes, every sixth one brings a new version.
+     *
+     * @return array<string, array{size: int, etag: string}>
+     */
+    private function manifest(int $pull): array
+    {
+        $latest = intdiv($pull, 6) + 1;
+        $manifest = ['latest_release' => ['size' => 6, 'etag' => md5("$latest")]];
+
+        foreach ([$latest - 1, $latest] as $minor) {
+            $directory = "8.$minor.0/packages/x86_64/base";
+            $manifest["$directory/packages.adb"] = ['size' => 20000 + $pull, 'etag' => md5("$pull")];
+            foreach (self::PACKAGES as $index => $package) {
+                $revision = intdiv($pull + $index, count(self::PACKAGES)) + 1;
+                $path = "$directory/$package-1.0-r$revision.apk";
+                $manifest[$path] = ['size' => crc32($path) % 1000000, 'etag' => md5($path)];
+            }
+        }
+        ksort($manifest);
+
+        return $manifest;
     }
 }
