@@ -91,8 +91,10 @@ class PullRepository implements ShouldBeUnique, ShouldQueue
             ->where('state', SnapshotState::READY)
             ->latest('id')
             ->first();
+        // the cast decodes the whole JSON at every read
+        $previousManifest = $previous?->manifest;
 
-        if ($previous?->manifest === $manifest) {
+        if ($previousManifest === $manifest) {
             Log::debug("$this->repository unchanged upstream.");
 
             return;
@@ -107,7 +109,7 @@ class PullRepository implements ShouldBeUnique, ShouldQueue
         ]);
 
         foreach ($manifest as $file => $attributes) {
-            if (($previous?->manifest[$file] ?? null) === $attributes) {
+            if (($previousManifest[$file] ?? null) === $attributes) {
                 $local->copy("$previous->path/$file", "$snapshot->path/$file");
             } else {
                 $local->writeStream("$snapshot->path/$file", $upstream->readStream("$prefix/$file"));
