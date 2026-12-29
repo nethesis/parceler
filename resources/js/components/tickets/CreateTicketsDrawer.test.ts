@@ -62,6 +62,17 @@ describe('CreateTicketsDrawer', () => {
         expect(screen.emitted('close')).toHaveLength(1);
     });
 
+    it('says that ticket 0 means early access', async () => {
+        await renderDrawer();
+        const earlyAccess = page.getByText('Early access');
+        await ticketNumber.fill('1');
+        await expect.element(earlyAccess).not.toBeInTheDocument();
+
+        await ticketNumber.fill('0');
+
+        await expect.element(earlyAccess).toBeVisible();
+    });
+
     it('stays open and says which system could not be saved', async () => {
         post.mockImplementation((_url, _data, options) => {
             options?.onError?.({

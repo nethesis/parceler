@@ -50,7 +50,7 @@ class ReleaseController extends Controller
             ->select(['id', 'started_at'])
             ->past()
             ->withReplacedAt()
-            ->withMax('releaseChanges', 'percentage')
+            ->withMax(['releaseChanges' => fn (Builder $query) => $query->where('state', '!=', ReleaseState::WAITING)], 'percentage')
             ->with('releases')
             ->when($statuses, fn (Builder $query) => $query->endedAs(array_map(PastReleaseStatus::from(...), $statuses)))
             ->when($from, fn (Builder $query) => $query->where('started_at', '>=', Carbon::parse($from, $timezone)->setTimezone(config('app.timezone'))))
@@ -123,7 +123,7 @@ class ReleaseController extends Controller
             return null;
         }
 
-        $changes = $release->snapshot->releaseChanges()->where('percentage', '>', 0)->oldest('id')->get();
+        $changes = $release->snapshot->releaseChanges()->where('state', '!=', ReleaseState::WAITING)->oldest('id')->get();
         // a release can also be pushed to a percentage that isn't one of the configured steps
         $steps = collect(config("repositories.repositories.$release->repository.rollout.steps"))
             ->merge($changes->pluck('percentage'))
@@ -154,7 +154,7 @@ class ReleaseController extends Controller
         $status = match (true) {
             $release?->state === ReleaseState::COMPLETE => PastReleaseStatus::COMPLETE,
             $release?->state === ReleaseState::ROLLED_BACK => PastReleaseStatus::ROLLED_BACK,
-            $percentage > 0 => PastReleaseStatus::OVERRIDDEN,
+            ! is_null($percentage) => PastReleaseStatus::OVERRIDDEN,
             default => PastReleaseStatus::REPLACED,
         };
 

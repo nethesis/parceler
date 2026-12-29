@@ -142,6 +142,12 @@ function save() {
                     :invalid-message="form.errors.ticket"
                     :disabled="form.processing"
                 />
+                <NeInlineNotification
+                    v-if="form.ticket === '0'"
+                    kind="info"
+                    :title="$t('tickets.early_access')"
+                    :description="$t('tickets.early_access_description')"
+                />
                 <NeTextInput
                     ref="descriptionRef"
                     v-model.trim="form.description"

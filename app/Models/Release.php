@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * A snapshot rolling out to the machines whose ticket is below the percentage, the others get the last complete release.
+ * A snapshot rolling out to the machines whose ticket is not above the percentage, the others get the last complete release.
  */
 #[ObservedBy([ReleaseObserver::class])]
 class Release extends Model
@@ -94,16 +94,21 @@ class Release extends Model
     }
 
     /**
-     * The first rollout step of the repository above the percentage, 100 after the last one.
+     * The first rollout step of the repository when waiting, then the first one above the percentage, 100 after the last one.
      */
     public function nextPercentage(): int
     {
-        return collect(config("repositories.repositories.$this->repository.rollout.steps"))
+        $steps = config("repositories.repositories.$this->repository.rollout.steps");
+        if ($this->state === ReleaseState::WAITING) {
+            return $steps[0];
+        }
+
+        return collect($steps)
             ->first(fn (int $step): bool => $step > $this->percentage, 100);
     }
 
     /**
-     * Snapshot path served to the machine: the rolling release when its ticket is below the percentage, the last complete one otherwise.
+     * Snapshot path served to the machine: the rolling release when its ticket is not above the percentage, the last complete one otherwise.
      */
     public static function pathFor(string $repository, string $systemId): ?string
     {
@@ -120,7 +125,7 @@ class Release extends Model
 
         if (! is_null($current['rolling_id'])) {
             $ticket = TicketOverride::ticketFor($systemId) ?? self::pickTicket($current['rolling_id'], $systemId);
-            if ($ticket < $current['percentage']) {
+            if ($ticket <= $current['percentage']) {
                 return $current['rolling_path'];
             }
         }
@@ -129,11 +134,11 @@ class Release extends Model
     }
 
     /**
-     * Ticket of a machine without a fixed one, hashed with the release id so each release picks a different first group of machines.
+     * Ticket from 1 to 100 of a machine without a fixed one, hashed with the release id so each release picks a different first group of machines.
      */
     public static function pickTicket(int $releaseId, string $systemId): int
     {
-        return crc32("$systemId-$releaseId") % 100;
+        return crc32("$systemId-$releaseId") % 100 + 1;
     }
 
     public static function cacheKey(string $repository): string

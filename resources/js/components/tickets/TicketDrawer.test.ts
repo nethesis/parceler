@@ -88,6 +88,17 @@ describe('TicketDrawer', () => {
         expect(screen.emitted('close')).toHaveLength(1);
     });
 
+    it('says that ticket 0 means early access', async () => {
+        await renderDrawer();
+        const earlyAccess = page.getByText('Early access');
+        await ticketNumber.fill('1');
+        await expect.element(earlyAccess).not.toBeInTheDocument();
+
+        await ticketNumber.fill('0');
+
+        await expect.element(earlyAccess).toBeVisible();
+    });
+
     it('edits everything but the system key', async () => {
         put.mockImplementation((_url, _data, options) => {
             options?.onSuccess?.({} as never);

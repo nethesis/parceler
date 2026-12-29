@@ -35,8 +35,8 @@ function renderTable(rolloutPercentage: number | null, props = {}) {
 }
 
 describe('TicketsTable', () => {
-    it('shows the systems with a ticket lower than the rollout percentage as reached', async () => {
-        const screen = await renderTable(25);
+    it('shows the systems with a ticket up to the rollout percentage as reached', async () => {
+        const screen = await renderTable(24);
 
         await expect
             .element(

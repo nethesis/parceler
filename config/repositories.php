@@ -15,7 +15,7 @@ return [
     /*
      * Repositories pulled from the upstream disk, keyed by the name used in the download URL.
      * The highest keep_versions semver directories are pulled, skipping the excluded ones.
-     * A release moves one step per rollout night, at 02:00 of the given weekdays.
+     * A release moves one step per rollout night, at 02:00 of the given weekdays, the 0 step is for the early access machines.
      */
     'repositories' => [
         'nethsecurity' => [
@@ -23,7 +23,7 @@ return [
             'exclude_versions' => ['23.05.3', '23.05.4', '23.05.5', '24.10.0'],
             'keep_versions' => 2,
             'rollout' => [
-                'steps' => [5, 10, 25, 50, 100],
+                'steps' => [0, 5, 10, 25, 50, 100],
                 'nights' => ['tue', 'wed', 'thu'],
             ],
         ],

@@ -26,7 +26,7 @@ class PushRelease extends Command
      *
      * @var string
      */
-    protected $description = 'Move the rolling or held release of a repository forward to the given percentage, 100 completes it.';
+    protected $description = 'Move the rolling or held release of a repository forward to the given percentage, or start the waiting one at it, 100 completes it.';
 
     /**
      * Execute the console command.

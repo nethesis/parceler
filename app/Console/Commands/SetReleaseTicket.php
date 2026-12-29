@@ -24,7 +24,7 @@ class SetReleaseTicket extends Command
      *
      * @var string
      */
-    protected $description = 'Give a machine a fixed ticket from 0 (first) to 99 (last) for every release, or clear it when none is given.';
+    protected $description = 'Give a machine a fixed ticket from 0 (early access) to 99 (last) for every release, or clear it when none is given.';
 
     /**
      * Execute the console command.

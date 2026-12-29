@@ -239,6 +239,7 @@ Repositories are configured in `config/repositories.php`, the key is the name us
   `latest_release`) are always mirrored. Anything else is redirected to the public CDN.
 - `exclude_versions`: directories that are never mirrored, even if they're semver.
 - `rollout.steps`: percentage of machines that get a new release on each rollout night, the last one must be `100`.
+  With `0` as the first one, the early access machines get the release a rollout night before the others.
 - `rollout.nights`: weekdays a release steps forward, at 02:00 UTC.
 
 ### Pulling
@@ -264,8 +265,9 @@ Every new snapshot becomes the waiting release, a newer one takes its place whil
 nothing is rolling or held, the waiting release starts at the first step, then moves one step each rollout night until
 it completes at 100%.
 
-Every machine gets a ticket from 0 to 99 for each release, picked from its system id and the release. A machine gets the
-rolling release when its ticket is below the release percentage, otherwise it gets the complete one.
+Every machine gets a ticket from 1 to 100 for each release, picked from its system id and the release. A machine gets the
+rolling release when its ticket is not above the release percentage, otherwise it gets the complete one. At 0% only the
+early access machines get it, the ones with a fixed ticket of `0`.
 
 The very first release of a repository reaches every machine at once.
 
@@ -282,13 +284,14 @@ php artisan release:hold {repository}
 php artisan release:resume {repository}
 ```
 
-To move the rolling release forward without waiting for the nights, to the given percentage or to every machine:
+To move the rolling release forward without waiting for the nights, to the given percentage or to every machine. When
+nothing is rolling or held, it starts the waiting release at that percentage, `0` for the early access machines only:
 
 ```bash
 php artisan release:push {repository} {percentage=100}
 ```
 
-To give a machine the same ticket on every release, `0` to get releases first, `99` to get them last, or to clear it:
+To give a machine the same ticket on every release, `0` for early access, `99` to get them last, or to clear it:
 
 ```bash
 php artisan release:ticket {system_id} {ticket}

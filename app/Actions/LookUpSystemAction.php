@@ -29,7 +29,7 @@ class LookUpSystemAction
             ->first();
 
         $ticket = $ticketOverride?->ticket ?? ($rolling ? Release::pickTicket($rolling->id, $systemKey) : null);
-        $isReached = ! is_null($rolling) && $ticket < $rolling->percentage;
+        $isReached = ! is_null($rolling) && $ticket <= $rolling->percentage;
         $release = $isReached ? $rolling : $complete;
 
         return [

@@ -115,7 +115,7 @@ function selectPageSize(pageSize: number) {
                 <NeTableCell :data-label="$t('tickets.rollout')">
                     <template v-if="rolloutPercentage === null">-</template>
                     <span
-                        v-else-if="ticket.ticket < rolloutPercentage"
+                        v-else-if="ticket.ticket <= rolloutPercentage"
                         class="inline-flex items-center gap-2"
                     >
                         <FontAwesomeIcon

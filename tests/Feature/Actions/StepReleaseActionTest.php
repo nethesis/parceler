@@ -44,6 +44,22 @@ it('starts the waiting release at the first step when nothing is rolling', funct
         ->and($release->state)->toBe(ReleaseState::ROLLING);
 });
 
+it('stops at 0% before the next steps when it is the first one', function () {
+    config(['repositories.repositories.nethsecurity.rollout.steps' => [0, 5, 100]]);
+    $release = Release::factory()->waiting()->create(['repository' => 'nethsecurity']);
+
+    travelTo(new DateTime('2026-12-15 02:00'));
+    (new StepReleaseAction)->handle('nethsecurity');
+
+    expect($release->refresh()->percentage)->toBe(0)
+        ->and($release->state)->toBe(ReleaseState::ROLLING);
+
+    travelTo(new DateTime('2026-12-16 02:00'));
+    (new StepReleaseAction)->handle('nethsecurity');
+
+    expect($release->refresh()->percentage)->toBe(5);
+});
+
 it('keeps the waiting release waiting while another one rolls', function (string $state) {
     travelTo(new DateTime('2026-12-15 02:00'));
     Release::factory()->create(['repository' => 'nethsecurity', 'percentage' => 5, 'state' => $state]);

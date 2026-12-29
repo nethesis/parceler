@@ -179,6 +179,32 @@ it('adds a step for a release pushed to another percentage, reaching the ones it
         ]));
 });
 
+it('tells a release overridden at 0% from one replaced while waiting', function () {
+    config(['repositories.repositories.nethsecurity.rollout.steps' => [0, 5, 100]]);
+    pullSnapshot('2026-12-01 00:00');              // complete, in use
+    pullSnapshot('2026-12-02 00:00');              // replaced while waiting
+    pullSnapshot('2026-12-03 00:00');              // overridden at 0%
+    runAt('2026-12-03 02:00', 'release:step');
+    pullSnapshot('2026-12-04 00:00');              // rolling
+    runAt('2026-12-04 10:00', 'release:override nethsecurity');
+
+    $user = User::factory()->create();
+    actingAs($user)->get('/releases')->assertInertia(fn (Assert $page) => $page
+        ->where('releases.data', fn ($releases) => $releases->map(fn ($release) => [$release['status'], $release['percentage']])->all() === [
+            ['overridden', 0],
+            ['replaced', null],
+        ])
+        ->where('rollout.steps', fn ($steps) => $steps->pluck('reached_at', 'percentage')->all() === [
+            0 => utc('2026-12-04 10:00'),
+            5 => null,
+            100 => null,
+        ]));
+    actingAs($user)->get('/releases?statuses[]=overridden')->assertInertia(fn (Assert $page) => $page
+        ->where('releases.data', fn ($releases) => $releases->pluck('pulled_at')->all() === [utc('2026-12-03 00:00')]));
+    actingAs($user)->get('/releases?statuses[]=replaced')->assertInertia(fn (Assert $page) => $page
+        ->where('releases.data', fn ($releases) => $releases->pluck('pulled_at')->all() === [utc('2026-12-02 00:00')]));
+});
+
 it('returns the last rollout when nothing is rolling out', function () {
     releaseHistory();
     runAt('2026-12-11 10:00', 'release:rollback nethsecurity');

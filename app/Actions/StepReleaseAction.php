@@ -26,7 +26,6 @@ class StepReleaseAction
         if (is_null($release) || $release->state === ReleaseState::HELD) {
             return null;
         }
-        // a waiting release is at 0%, so it lands on the first step
         $percentage = $release->nextPercentage();
         $release->update([
             'percentage' => $percentage,

@@ -91,9 +91,9 @@ class Snapshot extends Model
                     PastReleaseStatus::COMPLETE => $query->whereHas('releases', fn (Builder $query) => $query->where('state', ReleaseState::COMPLETE)),
                     PastReleaseStatus::ROLLED_BACK => $query->whereHas('releases', fn (Builder $query) => $query->where('state', ReleaseState::ROLLED_BACK)),
                     PastReleaseStatus::OVERRIDDEN => $query->whereDoesntHave('releases')
-                        ->whereHas('releaseChanges', fn (Builder $query) => $query->where('percentage', '>', 0)),
+                        ->whereHas('releaseChanges', fn (Builder $query) => $query->where('state', '!=', ReleaseState::WAITING)),
                     PastReleaseStatus::REPLACED => $query->whereDoesntHave('releases')
-                        ->whereDoesntHave('releaseChanges', fn (Builder $query) => $query->where('percentage', '>', 0)),
+                        ->whereDoesntHave('releaseChanges', fn (Builder $query) => $query->where('state', '!=', ReleaseState::WAITING)),
                 });
             }
         });

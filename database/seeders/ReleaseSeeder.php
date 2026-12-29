@@ -27,7 +27,7 @@ class ReleaseSeeder extends Seeder
     {
         // only for this run, so the commands never touch the releases of the real repositories
         config(['repositories.repositories' => [
-            self::REPOSITORY => ['rollout' => ['steps' => [5, 10, 25, 50, 100], 'nights' => ['tue', 'wed', 'thu']]],
+            self::REPOSITORY => ['rollout' => ['steps' => [0, 5, 10, 25, 50, 100], 'nights' => ['tue', 'wed', 'thu']]],
         ]]);
 
         $snapshots = Snapshot::where('repository', self::REPOSITORY)->pluck('id');

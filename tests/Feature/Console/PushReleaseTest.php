@@ -20,6 +20,7 @@ it('pushes the release to the percentage, 100 by default', function (string $com
         ->assertSuccessful();
 })->with([
     'given' => ['release:push nethsecurity 50', 50],
+    'early access' => ['release:push nethsecurity 0', 0],
     'default' => ['release:push nethsecurity', 100],
 ]);
 

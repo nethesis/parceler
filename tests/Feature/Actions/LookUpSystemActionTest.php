@@ -24,8 +24,8 @@ it('returns the release a machine with a fixed ticket gets', function (int $tick
             'pulled_at' => $snapshot->started_at->toISOString(),
         ]);
 })->with([
-    'reached' => [24, 'rolling'],
-    'not reached' => [25, 'complete'],
+    'reached' => [25, 'rolling'],
+    'not reached' => [26, 'complete'],
 ]);
 
 it('agrees with what the machines without a fixed ticket download', function () {
@@ -39,7 +39,7 @@ it('agrees with what the machines without a fixed ticket download', function () 
     foreach (range(1, 50) as $i) {
         $result = (new LookUpSystemAction)->handle("NETH-$i");
 
-        expect($result['ticket'])->toBeBetween(0, 99)
+        expect($result['ticket'])->toBeBetween(1, 100)
             ->and($result['ticket_override'])->toBeNull()
             ->and(Snapshot::find($result['snapshot']['id'])->path)->toBe(Release::pathFor($complete->repository, "NETH-$i"));
         $releases[] = $result['release'];
