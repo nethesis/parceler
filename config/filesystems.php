@@ -60,6 +60,28 @@ return [
             'report' => false,
         ],
 
+        'upstream' => [
+            'driver' => 's3',
+            'credentials' => false,
+            'region' => env('UPSTREAM_REGION', 'us-east-1'),
+            'bucket' => env('UPSTREAM_BUCKET', 'nethsecurity'),
+            'endpoint' => env('UPSTREAM_ENDPOINT', 'https://ams3.digitaloceanspaces.com'),
+            'url' => env('UPSTREAM_URL', 'https://updates.nethsecurity.nethserver.org'),
+            'throw' => true,
+        ],
+
+        'snapshots' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/snapshots'),
+            // group readable, nginx reads them through php's group
+            'visibility' => 'private',
+            'permissions' => [
+                'file' => ['private' => 0640],
+                'dir' => ['private' => 0750],
+            ],
+            'throw' => true,
+        ],
+
     ],
 
     /*

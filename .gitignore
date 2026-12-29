@@ -1,4 +1,4 @@
-docker-compose.override.yml
+compose.override.yaml
 .github/skills/*
 .github/copilot-instructions.md
 AGENTS.md
@@ -6,6 +6,10 @@ opencode.json
 .agents
 CLAUDE.md
 .claude
+/.eslintcache
+/.vitest/
+/tests/Browser/Screenshots/
+/tests/Browser/Traces/
 
 # Created by https://www.toptal.com/developers/gitignore/api/linux,laravel,visualstudiocode,phpstorm+all
 # Edit at https://www.toptal.com/developers/gitignore?templates=linux,laravel,visualstudiocode,phpstorm+all
@@ -23,6 +27,8 @@ app/storage/
 # Laravel 5 & Lumen specific
 public/storage
 public/hot
+public/fonts-manifest.dev.json
+public/build
 
 # Laravel 5 & Lumen specific with changed public path
 public_html/storage

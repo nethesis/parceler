@@ -3,11 +3,10 @@ name: Build
 on:
   push:
     branches:
-      - main
+      - "**"
     tags:
       - "**"
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: write
@@ -17,6 +16,7 @@ permissions:
 
 jobs:
   build:
+    name: Build and push images
     runs-on: ubuntu-26.04
     outputs:
       php-tags: ${{ steps.meta-php.outputs.json }}
@@ -60,8 +60,8 @@ jobs:
           provenance: true
           push: true
 
-  sbom:
-    name: Generate SBOM
+  scan:
+    name: Scan images
     runs-on: ubuntu-26.04
     needs: build
     strategy:

@@ -1,5 +1,10 @@
 <?php
 
+//
+// Copyright (C) 2026 Nethesis S.r.l.
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+
 namespace App;
 
 use Illuminate\Support\Str;
@@ -17,7 +22,7 @@ enum NetifydLicenseType: string
         };
 
         $suffix = config('netifyd.license-suffix');
-        if ($suffix != null) {
+        if (! empty($suffix)) {
             $label .= ' '.$suffix;
         }
 

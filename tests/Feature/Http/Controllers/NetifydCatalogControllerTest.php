@@ -1,6 +1,6 @@
 <?php
 
-use App\Logic\NetifydCatalogRepository;
+use App\Services\NetifydCatalogRepository;
 use Mockery\MockInterface;
 
 use function Pest\Laravel\get;

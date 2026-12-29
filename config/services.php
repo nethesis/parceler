@@ -14,6 +14,12 @@ return [
     |
     */
 
+    // Lists the systems to give a ticket to, with a personal API key made on My
+    'my' => [
+        'endpoint' => env('MY_NETHESIS_IT_ENDPOINT', 'https://my.nethesis.it/backend/api'),
+        'key' => env('MY_NETHESIS_IT_API_KEY', ''),
+    ],
+
     'postmark' => [
         'token' => env('POSTMARK_TOKEN'),
     ],

@@ -1,47 +1,51 @@
 <?php
 
+//
+// Copyright (C) 2026 Nethesis S.r.l.
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+
 namespace App\Http\Controllers;
 
-use App\Logic\NetifydCatalogRepository;
+use App\Services\NetifydCatalogRepository;
 use Exception;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Response;
 
 class NetifydCatalogController extends Controller
 {
     public function applicationsCatalog(NetifydCatalogRepository $catalog): JsonResponse
     {
         try {
-            return Response::json($catalog->applicationsCatalog());
+            return response()->json($catalog->applicationsCatalog());
         } catch (Exception $e) {
-            return Response::json(['message' => $e->getMessage()], 500);
+            return response()->json(['message' => $e->getMessage()], 500);
         }
     }
 
     public function applicationsCategories(NetifydCatalogRepository $catalog): JsonResponse
     {
         try {
-            return Response::json(data: $catalog->applicationsCategories());
+            return response()->json($catalog->applicationsCategories());
         } catch (Exception $e) {
-            return Response::json(['message' => $e->getMessage()], 500);
+            return response()->json(['message' => $e->getMessage()], 500);
         }
     }
 
     public function protocolsCatalog(NetifydCatalogRepository $catalog): JsonResponse
     {
         try {
-            return Response::json($catalog->protocolsCatalog());
+            return response()->json($catalog->protocolsCatalog());
         } catch (Exception $e) {
-            return Response::json(['message' => $e->getMessage()], 500);
+            return response()->json(['message' => $e->getMessage()], 500);
         }
     }
 
     public function protocolsCategories(NetifydCatalogRepository $catalog): JsonResponse
     {
         try {
-            return Response::json($catalog->protocolsCategories());
+            return response()->json($catalog->protocolsCategories());
         } catch (Exception $e) {
-            return Response::json(['message' => $e->getMessage()], 500);
+            return response()->json(['message' => $e->getMessage()], 500);
         }
     }
 }

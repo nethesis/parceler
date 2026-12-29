@@ -1,12 +1,11 @@
 {
     "mcpServers": {
         "laravel-boost": {
-            "command": "docker",
-            "args": ["compose", "exec", "php", "php", "artisan", "boost:mcp"]
-        },
-        "nightwatch": {
-            "type": "http",
-            "url": "https://nightwatch.laravel.com/mcp"
+            "command": "php",
+            "args": [
+                "artisan",
+                "boost:mcp"
+            ]
         }
     }
 }

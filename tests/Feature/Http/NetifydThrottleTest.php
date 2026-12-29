@@ -1,6 +1,6 @@
 <?php
 
-use App\Logic\NetifydCatalogRepository;
+use App\Services\NetifydCatalogRepository;
 use Illuminate\Support\Facades\Config;
 use Mockery\MockInterface;
 

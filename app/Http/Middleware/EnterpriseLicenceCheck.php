@@ -1,8 +1,13 @@
 <?php
 
+//
+// Copyright (C) 2024 Nethesis S.r.l.
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+
 namespace App\Http\Middleware;
 
-use App\Logic\LicenceVerification;
+use App\Services\LicenceVerification;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;

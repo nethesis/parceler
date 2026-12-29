@@ -8,10 +8,25 @@
         ":maintainLockFilesMonthly",
         ":assignee(@Tbaile)"
     ],
+    "customManagers": [
+        {
+            "customType": "regex",
+            "managerFilePatterns": ["/(^|/)\\.php-version$/"],
+            "matchStrings": ["^(?<currentValue>\\S+)"],
+            "depNameTemplate": "php",
+            "datasourceTemplate": "docker",
+            "versioningTemplate": "docker"
+        }
+    ],
     "packageRules": [
         {
             "matchManagers": ["composer"],
             "rangeStrategy": "replace"
+        },
+        {
+            "matchDatasources": ["docker"],
+            "matchPackageNames": ["php"],
+            "groupName": "php"
         },
         {
             "matchDatasources": ["docker"],

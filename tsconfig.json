@@ -1,0 +1,21 @@
+{
+    "extends": "@vue/tsconfig/tsconfig.dom.json",
+    "include": [
+        "resources/js/**/*.ts",
+        "resources/js/**/*.d.ts",
+        "resources/js/**/*.tsx",
+        "resources/js/**/*.vue",
+        "vitest.setup.ts"
+    ],
+    "compilerOptions": {
+        // Extra safety for array and object lookups, but may have false positives.
+        "noUncheckedIndexedAccess": true,
+
+        // Path mapping for cleaner imports.
+        "paths": {
+            "@/*": ["./resources/js/*"]
+        },
+
+        "types": ["vite/client"]
+    }
+}
