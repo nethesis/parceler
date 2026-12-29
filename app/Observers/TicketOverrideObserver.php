@@ -8,9 +8,10 @@
 namespace App\Observers;
 
 use App\Models\TicketOverride;
+use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
 use Illuminate\Support\Facades\Cache;
 
-class TicketOverrideObserver
+class TicketOverrideObserver implements ShouldHandleEventsAfterCommit
 {
     /**
      * Handle the TicketOverride "saved" event.

@@ -2,6 +2,9 @@
 export type Ticket = {
     id: number;
     system_id: string;
+    /** From My, null when the ticket was typed by hand or the system has none */
+    fqdn: string | null;
+    organization: string | null;
     ticket: number;
     description: string | null;
 };
@@ -72,9 +75,11 @@ function selectPageSize(pageSize: number) {
 </script>
 
 <template>
-    <NeTable :aria-label="$t('tickets.title')" card-breakpoint="md">
+    <NeTable :aria-label="$t('tickets.title')" card-breakpoint="xl">
         <NeTableHead>
             <NeTableHeadCell>{{ $t('tickets.system_key') }}</NeTableHeadCell>
+            <NeTableHeadCell>{{ $t('tickets.fqdn') }}</NeTableHeadCell>
+            <NeTableHeadCell>{{ $t('tickets.organization') }}</NeTableHeadCell>
             <NeTableHeadCell>{{ $t('tickets.ticket') }}</NeTableHeadCell>
             <NeTableHeadCell>{{ $t('tickets.rollout') }}</NeTableHeadCell>
             <NeTableHeadCell>
@@ -91,6 +96,18 @@ function selectPageSize(pageSize: number) {
                     class="break-all"
                 >
                     {{ ticket.system_id }}
+                </NeTableCell>
+                <NeTableCell
+                    :data-label="$t('tickets.fqdn')"
+                    class="wrap-anywhere"
+                >
+                    {{ ticket.fqdn ?? '-' }}
+                </NeTableCell>
+                <NeTableCell
+                    :data-label="$t('tickets.organization')"
+                    class="wrap-anywhere"
+                >
+                    {{ ticket.organization ?? '-' }}
                 </NeTableCell>
                 <NeTableCell :data-label="$t('tickets.ticket')">
                     {{ ticket.ticket }}
@@ -124,7 +141,7 @@ function selectPageSize(pageSize: number) {
                     {{ ticket.description ?? '-' }}
                 </NeTableCell>
                 <NeTableCell :data-label="$t('common.actions')">
-                    <div class="-ml-2.5 flex md:ml-0 md:justify-end">
+                    <div class="-ml-2.5 flex xl:ml-0 xl:justify-end">
                         <NeDropdown
                             :items="menuItems(ticket)"
                             align-to-right

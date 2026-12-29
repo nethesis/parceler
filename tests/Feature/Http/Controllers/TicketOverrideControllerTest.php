@@ -31,14 +31,14 @@ it('requires signing in', function () {
 
 it('lists the tickets, newest first', function () {
     $first = TicketOverride::factory()->create(['system_id' => 'NETH-1', 'ticket' => 0]);
-    $second = TicketOverride::factory()->create(['system_id' => 'NETH-2', 'ticket' => 99, 'description' => 'Main office']);
+    $second = TicketOverride::factory()->create(['system_id' => 'NETH-2', 'fqdn' => 'fw.example.com', 'organization' => 'ACME', 'ticket' => 99, 'description' => 'Main office']);
 
     actingAs(User::factory()->create())->get('/tickets')->assertInertia(fn (Assert $page) => $page
         ->component('Tickets')
         ->where('tickets.total', 2)
         ->where('tickets.data', [
-            ['id' => $second->id, 'system_id' => 'NETH-2', 'ticket' => 99, 'description' => 'Main office'],
-            ['id' => $first->id, 'system_id' => 'NETH-1', 'ticket' => 0, 'description' => null],
+            ['id' => $second->id, 'system_id' => 'NETH-2', 'fqdn' => 'fw.example.com', 'organization' => 'ACME', 'ticket' => 99, 'description' => 'Main office'],
+            ['id' => $first->id, 'system_id' => 'NETH-1', 'fqdn' => null, 'organization' => null, 'ticket' => 0, 'description' => null],
         ]));
 });
 
@@ -62,22 +62,41 @@ it('redirects a page past the last one to the last one', function (int $tickets,
     'no tickets left' => [0, 1],
 ]);
 
-it('searches the system key and the description', function (string $search, array $systemIds) {
+it('searches the system key, FQDN, organization and description', function (string $search, array $systemIds) {
     TicketOverride::factory()->create(['system_id' => 'NETH-1', 'description' => 'Main office']);
     TicketOverride::factory()->create(['system_id' => 'NETH-2', 'description' => 'Replaces neth-1']);
-    TicketOverride::factory()->create(['system_id' => 'NETH-3']);
+    TicketOverride::factory()->create(['system_id' => 'NETH-3', 'fqdn' => 'fw.example.com', 'organization' => 'ACME']);
 
     actingAs(User::factory()->create())->get('/tickets?search='.urlencode($search))->assertInertia(fn (Assert $page) => $page
-        ->where('search', $search)
+        ->where('filters', ['search' => $search, 'organizations' => []])
         ->where('tickets.total', count($systemIds))
         ->where('tickets.data', fn ($tickets) => $tickets->pluck('system_id')->all() === $systemIds));
 })->with([
     'system key' => ['NETH-3', ['NETH-3']],
+    'part of an FQDN, any case' => ['FW.EX', ['NETH-3']],
+    'organization' => ['acme', ['NETH-3']],
     'part of a description, any case' => ['OFFICE', ['NETH-1']],
     'both' => ['neth-1', ['NETH-2', 'NETH-1']],
     'nothing' => ['branch', []],
     'zero' => ['0', []],
 ]);
+
+it('filters by organization and lists them all once', function () {
+    TicketOverride::factory()->create(['system_id' => 'NETH-1', 'organization' => 'Umbrella']);
+    TicketOverride::factory()->create(['system_id' => 'NETH-2', 'organization' => 'acme']);
+    TicketOverride::factory()->create(['system_id' => 'NETH-3', 'organization' => 'acme', 'description' => 'Main office']);
+    TicketOverride::factory()->create(['system_id' => 'NETH-4', 'organization' => 'acme branch']);
+    TicketOverride::factory()->create(['system_id' => 'NETH-5']);
+    $systemIds = fn (array $expected): Closure => fn ($tickets): bool => $tickets->pluck('system_id')->all() === $expected;
+    actingAs(User::factory()->create());
+
+    get('/tickets?organizations[]=acme&organizations[]=Umbrella')->assertInertia(fn (Assert $page) => $page
+        ->where('tickets.data', $systemIds(['NETH-3', 'NETH-2', 'NETH-1']))
+        ->where('organizations', ['acme', 'acme branch', 'Umbrella'])
+        ->where('filters', ['search' => '', 'organizations' => ['acme', 'Umbrella']]));
+    get('/tickets?organizations[]=acme&search=main')->assertInertia(fn (Assert $page) => $page
+        ->where('tickets.data', $systemIds(['NETH-3'])));
+});
 
 it('rejects a search over 255 characters', function () {
     actingAs(User::factory()->create())->get('/tickets?search='.str_repeat('a', 256))->assertSessionHasErrors('search');

@@ -22,8 +22,6 @@
         "cancel": "Cancel",
         "close": "Close",
         "optional": "Optional",
-        "clear_filter": "Clear filter",
-        "try_different_words": "Try different or fewer words.",
         "details": "Details",
         "utc_date": "{date} UTC",
         "breadcrumb": "Breadcrumb"
@@ -127,6 +125,8 @@
         "title": "Tickets",
         "description": "List of systems with a fixed ticket, which decides how early they get every release.",
         "system_key": "System key",
+        "fqdn": "FQDN",
+        "organization": "Assigned company",
         "ticket": "Ticket",
         "rollout": "Current rollout",
         "ticket_description": "Description",
@@ -167,7 +167,28 @@
         "go_to_snapshot": "Go to snapshot",
         "no_release": "No release yet",
         "system_key_not_checked": "The system key is not checked, so a mistyped one gets a result too.",
-        "create_fixed_ticket": "Create fixed ticket"
+        "create_fixed_ticket": "Create fixed ticket",
+        "add_from_my": "Add from My",
+        "tickets_created": "Tickets created",
+        "tickets_created_description": "The ticket of {count} system has been created. | The tickets of {count} systems have been created."
+    },
+    "systems": {
+        "title": "Systems on My",
+        "description": "Select the NethSecurity systems to give a fixed ticket to. The ones that already have a ticket are edited from the Tickets page.",
+        "version": "Version",
+        "search_systems": "Search systems",
+        "selected": "{count} selected",
+        "selected_systems": "Selected systems",
+        "select_page": "Select page",
+        "create_tickets": "Create tickets",
+        "cannot_create_tickets": "Cannot create tickets",
+        "cannot_retrieve_systems": "Cannot retrieve systems",
+        "cannot_retrieve_systems_description": "My didn't answer or refused the API key. Try again, or check that the key hasn't expired.",
+        "no_systems_found": "No systems found",
+        "cannot_retrieve_organizations": "Cannot retrieve companies",
+        "organization_distributor": "Distributor",
+        "organization_reseller": "Reseller",
+        "organization_customer": "Customer"
     },
     "new_password": {
         "set_password": "Set password",

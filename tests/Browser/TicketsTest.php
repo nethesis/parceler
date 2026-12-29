@@ -67,7 +67,7 @@ it('filters the tickets and clears the filter', function () {
         ->assertQueryStringHas('search', 'main')
         ->fill('[placeholder="Filter tickets"]', 'branch')
         ->assertSee('No tickets found')
-        ->click('Clear filter')
+        ->click('Reset filters')
         ->assertSee('1 - 2 of 2')
         ->assertQueryStringMissing('search')
         ->assertNoSmoke();

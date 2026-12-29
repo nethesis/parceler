@@ -8,8 +8,22 @@ function renderTable(rolloutPercentage: number | null, props = {}) {
     return render(TicketsTable, {
         props: {
             tickets: [
-                { id: 1, system_id: 'NETH-1', ticket: 24, description: null },
-                { id: 2, system_id: 'NETH-2', ticket: 25, description: null },
+                {
+                    id: 1,
+                    system_id: 'NETH-1',
+                    fqdn: null,
+                    organization: null,
+                    ticket: 24,
+                    description: null,
+                },
+                {
+                    id: 2,
+                    system_id: 'NETH-2',
+                    fqdn: 'fw.example.com',
+                    organization: 'ACME',
+                    ticket: 25,
+                    description: null,
+                },
             ],
             total: 2,
             currentPage: 1,
@@ -40,6 +54,18 @@ describe('TicketsTable', () => {
             .toBeVisible();
     });
 
+    it('shows the FQDN and the company of the systems added from My', async () => {
+        const screen = await renderTable(25);
+
+        const row = screen.getByRole('row', { name: 'NETH-2', exact: false });
+        await expect
+            .element(row.getByText('fw.example.com', { exact: false }))
+            .toBeVisible();
+        await expect
+            .element(row.getByText('ACME', { exact: false }))
+            .toBeVisible();
+    });
+
     it('shows no system as reached or not without a rollout', async () => {
         const screen = await renderTable(null);
 
@@ -65,7 +91,16 @@ describe('TicketsTable', () => {
         await page.getByRole('menuitem', { name: item }).click();
 
         expect(screen.emitted(event)).toEqual([
-            [{ id: 2, system_id: 'NETH-2', ticket: 25, description: null }],
+            [
+                {
+                    id: 2,
+                    system_id: 'NETH-2',
+                    fqdn: 'fw.example.com',
+                    organization: 'ACME',
+                    ticket: 25,
+                    description: null,
+                },
+            ],
         ]);
     });
 

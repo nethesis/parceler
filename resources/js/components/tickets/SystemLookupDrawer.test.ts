@@ -7,7 +7,14 @@ import SystemLookupDrawer, {
     type SystemLookupResult,
 } from '@/components/tickets/SystemLookupDrawer.vue';
 
-const ticket = { id: 1, system_id: 'NETH-1', ticket: 5, description: null };
+const ticket = {
+    id: 1,
+    system_id: 'NETH-1',
+    fqdn: null,
+    organization: null,
+    ticket: 5,
+    description: null,
+};
 const result: SystemLookupResult = {
     system_key: 'NETH-1',
     ticket: 5,

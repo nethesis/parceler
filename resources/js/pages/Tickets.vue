@@ -2,18 +2,21 @@
 import {
     faCirclePlus,
     faMagnifyingGlass,
+    faServer,
     faTicket,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { Head, router } from '@inertiajs/vue3';
 import { NeButton, NeEmptyState, NeHeading } from '@nethesis/vue-components';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 import AppShell from '@/components/shell/AppShell.vue';
 import DeleteTicketModal from '@/components/tickets/DeleteTicketModal.vue';
 import SystemLookupDrawer from '@/components/tickets/SystemLookupDrawer.vue';
 import TicketDrawer from '@/components/tickets/TicketDrawer.vue';
-import TicketsFilter from '@/components/tickets/TicketsFilter.vue';
+import TicketsFilter, {
+    type TicketFilters,
+} from '@/components/tickets/TicketsFilter.vue';
 import TicketsTable, {
     type Ticket,
 } from '@/components/tickets/TicketsTable.vue';
@@ -27,7 +30,9 @@ const props = defineProps<{
         current_page: number;
         per_page: number;
     };
-    search: string | null;
+    /** The companies of the tickets, to filter by */
+    organizations: string[];
+    filters: TicketFilters;
     /** The system to look up, from the URL */
     system: string | null;
     rolloutPercentage: number | null;
@@ -39,11 +44,16 @@ const isDrawerShown = ref(false);
 const isLookupOpen = ref(props.system !== null);
 const isDeleteModalShown = ref(false);
 
-function load(search: string | null, perPage: number, page: number) {
+const isFiltered = computed(
+    () => props.filters.search !== '' || props.filters.organizations.length > 0,
+);
+
+function load(filters: TicketFilters, perPage: number, page: number) {
     router.get(
         '/tickets',
         {
-            search: search || undefined,
+            search: filters.search || undefined,
+            organizations: filters.organizations,
             per_page: perPage === 10 ? undefined : perPage,
             page: page === 1 ? undefined : page,
         },
@@ -96,8 +106,14 @@ function openDeleteModal(ticket: Ticket) {
                     </template>
                     {{ $t('tickets.system_lookup') }}
                 </NeButton>
+                <NeButton size="lg" @click="router.visit('/tickets/systems')">
+                    <template #prefix>
+                        <FontAwesomeIcon :icon="faServer" aria-hidden="true" />
+                    </template>
+                    {{ $t('tickets.add_from_my') }}
+                </NeButton>
                 <NeButton
-                    v-if="props.tickets.total || props.search"
+                    v-if="props.tickets.total || isFiltered"
                     kind="primary"
                     size="lg"
                     @click="openDrawer(null)"
@@ -113,7 +129,7 @@ function openDeleteModal(ticket: Ticket) {
             </div>
         </div>
         <NeEmptyState
-            v-if="!props.tickets.total && !props.search"
+            v-if="!props.tickets.total && !isFiltered"
             :icon="faTicket"
             :title="$t('tickets.no_tickets')"
             :description="$t('tickets.no_tickets_description')"
@@ -128,23 +144,30 @@ function openDeleteModal(ticket: Ticket) {
         </NeEmptyState>
         <div v-else>
             <TicketsFilter
-                :search="props.search ?? ''"
+                :organizations="props.organizations"
+                :filters="props.filters"
                 class="mb-6"
-                @filter="(search) => load(search, props.tickets.per_page, 1)"
+                @filter="(filters) => load(filters, props.tickets.per_page, 1)"
             />
             <NeEmptyState
                 v-if="!props.tickets.total"
                 :icon="faMagnifyingGlass"
                 :title="$t('tickets.no_tickets_found')"
-                :description="$t('common.try_different_words')"
+                :description="$t('common.try_changing_filters')"
                 class="bg-white dark:bg-gray-950"
             >
                 <NeButton
                     kind="tertiary"
                     size="lg"
-                    @click="load(null, props.tickets.per_page, 1)"
+                    @click="
+                        load(
+                            { search: '', organizations: [] },
+                            props.tickets.per_page,
+                            1,
+                        )
+                    "
                 >
-                    {{ $t('common.clear_filter') }}
+                    {{ $t('common.reset_filters') }}
                 </NeButton>
             </NeEmptyState>
             <TicketsTable
@@ -157,10 +180,10 @@ function openDeleteModal(ticket: Ticket) {
                 @edit="(ticket) => openDrawer(ticket)"
                 @delete="openDeleteModal"
                 @select-page="
-                    (page) => load(props.search, props.tickets.per_page, page)
+                    (page) => load(props.filters, props.tickets.per_page, page)
                 "
                 @select-page-size="
-                    (pageSize) => load(props.search, pageSize, 1)
+                    (pageSize) => load(props.filters, pageSize, 1)
                 "
             />
         </div>

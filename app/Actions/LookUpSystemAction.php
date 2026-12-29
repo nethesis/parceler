@@ -24,7 +24,7 @@ class LookUpSystemAction
         $rolling = Release::query()->with('snapshot')->rolling($repository)->first();
         $complete = Release::query()->with('snapshot')->complete($repository)->first();
         $ticketOverride = TicketOverride::query()
-            ->select(['id', 'system_id', 'ticket', 'description'])
+            ->select(['id', 'system_id', 'fqdn', 'organization', 'ticket', 'description'])
             ->where('system_id', $systemKey)
             ->first();
 

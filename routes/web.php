@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MySystemController;
 use App\Http\Controllers\ReleaseController;
 use App\Http\Controllers\RepositoryController;
 use App\Http\Controllers\SetPasswordController;
@@ -33,6 +34,9 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::post('/releases/{repository}/resume', [ReleaseController::class, 'resume'])->name('releases.resume');
     Route::resource('snapshots', SnapshotController::class)->only(['index', 'show']);
     Route::get('/tickets/lookup', [TicketOverrideController::class, 'lookup'])->name('tickets.lookup');
+    Route::get('/tickets/systems', [MySystemController::class, 'index'])->name('tickets.systems.index');
+    Route::get('/tickets/systems/organizations', [MySystemController::class, 'organizations'])->name('tickets.systems.organizations');
+    Route::post('/tickets/systems', [MySystemController::class, 'store'])->name('tickets.systems.store');
     Route::resource('tickets', TicketOverrideController::class)
         ->except(['create', 'show', 'edit'])
         ->parameters(['tickets' => 'ticketOverride']);

@@ -29,16 +29,22 @@ class TicketOverrideController extends Controller
     {
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
+            'organizations' => ['array'],
+            'organizations.*' => ['string', 'max:255'],
             'system' => ['nullable', 'string', 'max:255'],
             'per_page' => ['integer', Rule::in([5, 10, 25, 50, 100])],
         ]);
         $search = $validated['search'] ?? null;
+        $organizations = $validated['organizations'] ?? [];
 
         $tickets = TicketOverride::query()
-            ->select(['id', 'system_id', 'ticket', 'description'])
+            ->select(['id', 'system_id', 'fqdn', 'organization', 'ticket', 'description'])
             ->when(! is_null($search), fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->whereLike('system_id', "%$search%")
+                ->orWhereLike('fqdn', "%$search%")
+                ->orWhereLike('organization', "%$search%")
                 ->orWhereLike('description', "%$search%")))
+            ->when($organizations, fn (Builder $query) => $query->whereIn('organization', $organizations))
             ->latest('id')
             ->paginate((int) ($validated['per_page'] ?? 10));
 
@@ -53,7 +59,13 @@ class TicketOverrideController extends Controller
                 'current_page' => $tickets->currentPage(),
                 'per_page' => $tickets->perPage(),
             ],
-            'search' => $search,
+            'organizations' => TicketOverride::query()
+                ->whereNotNull('organization')
+                ->distinct()
+                ->pluck('organization')
+                ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+                ->values(),
+            'filters' => ['search' => $search ?? '', 'organizations' => array_values($organizations)],
             'system' => $validated['system'] ?? null,
             'rolloutPercentage' => Release::query()
                 ->whereIn('state', [ReleaseState::ROLLING, ReleaseState::HELD])

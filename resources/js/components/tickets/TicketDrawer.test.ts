@@ -8,6 +8,8 @@ import TicketDrawer from '@/components/tickets/TicketDrawer.vue';
 const ticket = {
     id: 1,
     system_id: 'NETH-1',
+    fqdn: null,
+    organization: null,
     ticket: 5,
     description: 'Main office',
 };
