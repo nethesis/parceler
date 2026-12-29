@@ -1,14 +1,19 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { NeHeading } from '@nethesis/vue-components';
+import { ref } from 'vue';
 
 import LatestRollout, {
     type Rollout,
+    type WaitingRelease,
 } from '@/components/releases/LatestRollout.vue';
+import OverrideReleaseModal from '@/components/releases/OverrideReleaseModal.vue';
 import PastReleases, {
     type PastRelease,
     type PastReleaseFilters,
 } from '@/components/releases/PastReleases.vue';
+import PushReleaseModal from '@/components/releases/PushReleaseModal.vue';
+import RollbackReleaseModal from '@/components/releases/RollbackReleaseModal.vue';
 import AppShell from '@/components/shell/AppShell.vue';
 
 defineOptions({ layout: AppShell });
@@ -22,9 +27,11 @@ const props = defineProps<{
     };
     filters: PastReleaseFilters;
     rollout: Rollout | null;
+    waiting: WaitingRelease | null;
 }>();
 
 const rolloutForm = useForm({});
+const openModal = ref<'push' | 'rollback' | 'override' | null>(null);
 
 function load(filters: PastReleaseFilters, perPage: number, page: number) {
     router.get(
@@ -66,10 +73,14 @@ function resumeRelease() {
         <LatestRollout
             v-if="props.rollout"
             :rollout="props.rollout"
+            :waiting="props.waiting"
             :processing="rolloutForm.processing"
             class="mb-6"
             @hold="holdRelease"
             @resume="resumeRelease"
+            @push="openModal = 'push'"
+            @rollback="openModal = 'rollback'"
+            @override="openModal = 'override'"
         />
         <PastReleases
             :releases="props.releases.data"
@@ -83,5 +94,24 @@ function resumeRelease() {
             "
             @select-page-size="(pageSize) => load(props.filters, pageSize, 1)"
         />
+        <template v-if="props.rollout">
+            <PushReleaseModal
+                :is-shown="openModal === 'push'"
+                :rollout="props.rollout"
+                @close="openModal = null"
+            />
+            <RollbackReleaseModal
+                :is-shown="openModal === 'rollback'"
+                :rollout="props.rollout"
+                :waiting="props.waiting"
+                @close="openModal = null"
+            />
+            <OverrideReleaseModal
+                :is-shown="openModal === 'override'"
+                :rollout="props.rollout"
+                :waiting="props.waiting"
+                @close="openModal = null"
+            />
+        </template>
     </div>
 </template>

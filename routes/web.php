@@ -33,6 +33,9 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::get('/releases', [ReleaseController::class, 'index'])->name('releases');
     Route::post('/releases/{repository}/hold', [ReleaseController::class, 'hold'])->name('releases.hold');
     Route::post('/releases/{repository}/resume', [ReleaseController::class, 'resume'])->name('releases.resume');
+    Route::post('/releases/{repository}/push', [ReleaseController::class, 'push'])->name('releases.push');
+    Route::post('/releases/{repository}/rollback', [ReleaseController::class, 'rollback'])->name('releases.rollback');
+    Route::post('/releases/{repository}/override', [ReleaseController::class, 'override'])->name('releases.override');
     Route::resource('snapshots', SnapshotController::class)->only(['index', 'show']);
     Route::get('/tickets/lookup', [TicketOverrideController::class, 'lookup'])->name('tickets.lookup');
     Route::get('/tickets/systems', [MySystemController::class, 'index'])->name('tickets.systems.index');

@@ -4,9 +4,14 @@ import { render } from 'vitest-browser-vue';
 
 import LatestRollout, {
     type Rollout,
+    type WaitingRelease,
 } from '@/components/releases/LatestRollout.vue';
 
-function renderRollout(status: Rollout['status'], processing = false) {
+function renderRollout(
+    status: Rollout['status'],
+    processing = false,
+    waiting: WaitingRelease | null = null,
+) {
     return render(LatestRollout, {
         props: {
             rollout: {
@@ -22,6 +27,7 @@ function renderRollout(status: Rollout['status'], processing = false) {
                     { percentage: 100, reached_at: null },
                 ],
             },
+            waiting,
             processing,
         },
     });
@@ -58,6 +64,37 @@ describe('LatestRollout', () => {
 
         expect(screen.emitted('resume')).toHaveLength(1);
         expect(screen.emitted('hold')).toBeUndefined();
+    });
+
+    it.each(['rolling', 'held'] as const)(
+        'pushes, rolls back or overrides a %s release',
+        async (status) => {
+            const screen = await renderRollout(status, false, {
+                pulled_at: '2026-12-03T12:00:00.000000Z',
+                first_step: 5,
+            });
+
+            await page.getByRole('button', { name: 'Push release' }).click();
+            expect(screen.emitted('push')).toHaveLength(1);
+
+            await page.getByRole('button', { name: 'Open menu' }).click();
+            await page.getByRole('menuitem', { name: 'Roll back' }).click();
+            expect(screen.emitted('rollback')).toHaveLength(1);
+
+            await page.getByRole('button', { name: 'Open menu' }).click();
+            await page.getByRole('menuitem', { name: 'Override' }).click();
+            expect(screen.emitted('override')).toHaveLength(1);
+        },
+    );
+
+    it('cannot be overridden without a waiting release', async () => {
+        await renderRollout('rolling');
+
+        await page.getByRole('button', { name: 'Open menu' }).click();
+
+        await expect
+            .element(page.getByRole('menuitem', { name: 'Override' }))
+            .toHaveAttribute('aria-disabled', 'true');
     });
 
     it.each(['complete', 'rolled_back'] as const)(

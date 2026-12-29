@@ -54,6 +54,33 @@ it('holds and resumes the rolling release', function () {
     expect($release->refresh()->state)->toBe(ReleaseState::ROLLING);
 });
 
+it('pushes, overrides and rolls back the rolling release', function () {
+    $release = Release::factory()->create(['repository' => 'nethsecurity', 'percentage' => 25]);
+    $waiting = Release::factory()->waiting()->create(['repository' => 'nethsecurity']);
+    actingAs(User::factory()->create());
+
+    $page = visit('/releases')
+        ->click('Push release')
+        ->fill('Percentage', '40')
+        ->click('[role=dialog] button:has-text("Push")')
+        ->assertSee('The release is now at 40%.');
+    expect($release->refresh()->percentage)->toBe(40);
+
+    $page->click('button[aria-haspopup=menu]:has-text("Open menu")')
+        ->click('[role=menuitem]:has-text("Override")')
+        ->click('[role=dialog] button:has-text("Override")')
+        ->assertSee('Release overridden');
+    expect($release->refresh()->snapshot_id)->toBe($waiting->snapshot_id);
+
+    $page->click('button[aria-haspopup=menu]:has-text("Open menu")')
+        ->click('[role=menuitem]:has-text("Roll back")')
+        ->click('[role=dialog] button:has-text("Roll back")')
+        ->assertSee('Release rolled back')
+        ->assertDontSee('Push release')
+        ->assertNoSmoke();
+    expect($release->refresh()->state)->toBe(ReleaseState::ROLLED_BACK);
+});
+
 it('shows and filters the dates in the language and timezone of the browser, with the UTC one on hover', function () {
     $pulledAt = Carbon::parse('2026-12-02 03:00', 'UTC')->setTimezone(config('app.timezone'));
     Snapshot::factory()->create(['started_at' => $pulledAt]);

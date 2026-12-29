@@ -8,7 +8,11 @@
 namespace App\Http\Controllers;
 
 use App\Actions\HoldReleaseAction;
+use App\Actions\OverrideReleaseAction;
+use App\Actions\PushReleaseAction;
 use App\Actions\ResumeReleaseAction;
+use App\Actions\RollbackReleaseAction;
+use App\Exceptions\InvalidPercentageException;
 use App\Exceptions\ReleaseNotFoundException;
 use App\Http\Resources\RolloutResource;
 use App\Models\Release;
@@ -58,6 +62,8 @@ class ReleaseController extends Controller
             ->latest('started_at')
             ->paginate((int) ($validated['per_page'] ?? 10));
 
+        $rollout = Release::query()->with('snapshot')->latestRollout()->first();
+
         return Inertia::render('Releases', [
             'releases' => [
                 'data' => $releases->map($this->pastRelease(...)),
@@ -66,7 +72,8 @@ class ReleaseController extends Controller
                 'per_page' => $releases->perPage(),
             ],
             'filters' => ['statuses' => $statuses, 'from' => $from, 'to' => $to],
-            'rollout' => $this->latestRollout(),
+            'rollout' => $rollout ? $this->rolloutProgress($rollout) : null,
+            'waiting' => $rollout ? $this->waitingRelease($rollout->repository) : null,
         ]);
     }
 
@@ -111,18 +118,78 @@ class ReleaseController extends Controller
         return back();
     }
 
-    /**
-     * The rollout in progress, or the last one when nothing is rolling out.
-     *
-     * @return array{repository: string, pulled_at: string, status: ReleaseState, percentage: int, steps: Collection<int, array{percentage: int, reached_at: string|null}>}|null
-     */
-    private function latestRollout(): ?array
+    public function push(Request $request, string $repository, PushReleaseAction $pushRelease): RedirectResponse
     {
-        $release = Release::query()->with('snapshot')->latestRollout()->first();
-        if (! $release) {
-            return null;
+        $percentage = (int) $request->validate([
+            'percentage' => ['required', 'integer', 'between:1,100'],
+        ])['percentage'];
+
+        try {
+            $pushRelease->handle($repository, $percentage);
+            Inertia::flash('toast', [
+                'kind' => 'success',
+                'title' => 'releases.release_pushed',
+                'description' => 'releases.release_pushed_description',
+                'params' => ['percentage' => $percentage],
+            ]);
+        } catch (ReleaseNotFoundException|InvalidPercentageException) {
+            Inertia::flash('toast', [
+                'kind' => 'error',
+                'title' => 'releases.cannot_push_release',
+                'description' => 'releases.cannot_push_release_description',
+                'params' => ['percentage' => $percentage],
+            ]);
         }
 
+        return back();
+    }
+
+    public function rollback(string $repository, RollbackReleaseAction $rollbackRelease): RedirectResponse
+    {
+        try {
+            $rollbackRelease->handle($repository);
+            Inertia::flash('toast', [
+                'kind' => 'success',
+                'title' => 'releases.release_rolled_back',
+                'description' => 'releases.release_rolled_back_description',
+            ]);
+        } catch (ReleaseNotFoundException) {
+            Inertia::flash('toast', [
+                'kind' => 'error',
+                'title' => 'releases.cannot_rollback_release',
+                'description' => 'releases.cannot_rollback_release_description',
+            ]);
+        }
+
+        return back();
+    }
+
+    public function override(string $repository, OverrideReleaseAction $overrideRelease): RedirectResponse
+    {
+        try {
+            $release = $overrideRelease->handle($repository);
+            Inertia::flash('toast', [
+                'kind' => 'success',
+                'title' => 'releases.release_overridden',
+                'description' => 'releases.release_overridden_description',
+                'params' => ['percentage' => $release->percentage],
+            ]);
+        } catch (ReleaseNotFoundException) {
+            Inertia::flash('toast', [
+                'kind' => 'error',
+                'title' => 'releases.cannot_override_release',
+                'description' => 'releases.cannot_override_release_description',
+            ]);
+        }
+
+        return back();
+    }
+
+    /**
+     * @return array{repository: string, pulled_at: string, status: ReleaseState, percentage: int, steps: Collection<int, array{percentage: int, reached_at: string|null}>}
+     */
+    private function rolloutProgress(Release $release): array
+    {
         $changes = $release->snapshot->releaseChanges()->where('state', '!=', ReleaseState::WAITING)->oldest('id')->get();
         // a release can also be pushed to a percentage that isn't one of the configured steps
         $steps = collect(config("repositories.repositories.$release->repository.rollout.steps"))
@@ -140,6 +207,19 @@ class ReleaseController extends Controller
                 'reached_at' => $changes->first(fn (ReleaseChange $change): bool => $change->percentage >= $step)?->created_at->toISOString(),
             ]),
         ];
+    }
+
+    /**
+     * @return array{pulled_at: string, first_step: int}|null
+     */
+    private function waitingRelease(string $repository): ?array
+    {
+        $waiting = Release::query()->with('snapshot')->waiting($repository)->first();
+
+        return $waiting ? [
+            'pulled_at' => $waiting->snapshot->started_at->toISOString(),
+            'first_step' => $waiting->nextPercentage(),
+        ] : null;
     }
 
     /**
