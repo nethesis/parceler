@@ -108,3 +108,34 @@ it('keeps the drawer and the delete modal open until the server replies', functi
         ->assertSee('The ticket of system NETH-1 will be deleted.')
         ->assertNoSmoke();
 });
+
+it('looks up a system and gives it a ticket', function () {
+    Release::factory()->create(['percentage' => 25]);
+    actingAs(User::factory()->create());
+
+    visit('/tickets')
+        ->click('System lookup')
+        ->fill('[role=dialog] form input', 'NETH-1')
+        ->click('Look up')
+        ->assertSee('picked for the current rollout')
+        ->assertQueryStringHas('system', 'NETH-1')
+        ->click('Create fixed ticket')
+        ->assertScript('document.activeElement.inputMode', 'numeric')
+        ->assertMissing('[role=dialog]:has-text("System lookup")')
+        ->assertQueryStringMissing('system')
+        ->assertValue('[role=dialog] form input >> nth=0', 'NETH-1')
+        ->fill('[role=dialog] form input[inputmode=numeric]', '5')
+        ->click('[role=dialog] form button[type=submit]')
+        ->assertMissing('[role=dialog]')
+        ->assertSeeIn('[role=grid]', 'NETH-1')
+        ->click('System lookup')
+        ->fill('[role=dialog] form input', 'NETH-1')
+        ->click('Look up')
+        ->assertSee('5, fixed')
+        ->click('Edit ticket')
+        ->assertScript('document.activeElement.inputMode', 'numeric')
+        ->assertValue('[role=dialog] form input[inputmode=numeric]', '5')
+        ->keys('[role=dialog] form input[inputmode=numeric]', 'Escape')
+        ->assertMissing('[role=dialog]')
+        ->assertNoSmoke();
+});

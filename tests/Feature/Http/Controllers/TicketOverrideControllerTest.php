@@ -117,6 +117,20 @@ it('creates a ticket and leaves the filter and the page', function (int $ticket)
     expect(TicketOverride::ticketFor('NETH-1'))->toBe($ticket);
 })->with([0, 99]);
 
+it('looks up a system only when its key is given', function () {
+    actingAs(User::factory()->create());
+
+    get('/tickets')->assertInertia(fn (Assert $page) => $page->where('lookup', null));
+    get('/tickets?system=NETH-1')->assertInertia(fn (Assert $page) => $page
+        ->where('lookup.system_key', 'NETH-1')
+        ->where('lookup.release', null)
+        ->reloadOnly('lookup', fn (Assert $reload) => $reload
+            ->where('lookup.system_key', 'NETH-1')
+            ->missing('tickets')
+            ->missing('rolloutPercentage')));
+    get('/tickets?system='.str_repeat('a', 256))->assertSessionHasErrors('system');
+});
+
 it('rejects a second ticket for the same machine', function () {
     TicketOverride::factory()->create(['system_id' => 'NETH-1', 'ticket' => 10]);
 

@@ -23,6 +23,8 @@ const props = defineProps<{
     isShown: boolean;
     /** The ticket to edit, null to create one */
     ticket: Ticket | null;
+    /** Fills in the system key of a new ticket */
+    initialSystemKey?: string;
     rolloutPercentage: number | null;
     /** What the server refused */
     errors: Partial<TicketValues>;
@@ -50,7 +52,8 @@ watch(
     () => props.isShown,
     (isShown) => {
         if (isShown) {
-            systemKey.value = props.ticket?.system_id ?? '';
+            systemKey.value =
+                props.ticket?.system_id ?? props.initialSystemKey ?? '';
             ticketNumber.value = props.ticket
                 ? String(props.ticket.ticket)
                 : '';
@@ -81,7 +84,9 @@ watch(
 );
 
 function focusFirstField() {
-    focusElement(props.ticket ? ticketRef : systemKeyRef);
+    focusElement(
+        props.ticket || props.initialSystemKey ? ticketRef : systemKeyRef,
+    );
 }
 
 function save() {

@@ -11,6 +11,9 @@ import { ref } from 'vue';
 
 import AppShell from '@/components/shell/AppShell.vue';
 import DeleteTicketModal from '@/components/tickets/DeleteTicketModal.vue';
+import SystemLookupDrawer, {
+    type SystemLookupResult,
+} from '@/components/tickets/SystemLookupDrawer.vue';
 import TicketDrawer, {
     type TicketValues,
 } from '@/components/tickets/TicketDrawer.vue';
@@ -30,10 +33,13 @@ const props = defineProps<{
     };
     search: string | null;
     rolloutPercentage: number | null;
+    lookup: SystemLookupResult | null;
 }>();
 
 const selectedTicket = ref<Ticket | null>(null);
+const newTicketSystemKey = ref<string>();
 const isDrawerShown = ref(false);
+const isLookupOpen = ref(props.lookup !== null);
 const isDeleteModalShown = ref(false);
 
 const saveForm = useForm<TicketValues>({
@@ -42,11 +48,14 @@ const saveForm = useForm<TicketValues>({
     description: '',
 });
 const deleteForm = useForm({});
+const isLookingUp = ref(false);
+let openAfterLookup: (() => void) | null = null;
 
 function load(search: string | null, perPage: number, page: number) {
     router.get(
         '/tickets',
         {
+            system: props.lookup?.system_key,
             search: search || undefined,
             per_page: perPage === 10 ? undefined : perPage,
             page: page === 1 ? undefined : page,
@@ -55,8 +64,59 @@ function load(search: string | null, perPage: number, page: number) {
     );
 }
 
-function openDrawer(ticket: Ticket | null) {
+function lookUp(systemKey: string | undefined) {
+    router.get(
+        '/tickets',
+        {
+            system: systemKey,
+            search: props.search || undefined,
+            per_page:
+                props.tickets.per_page === 10
+                    ? undefined
+                    : props.tickets.per_page,
+            page:
+                props.tickets.current_page === 1
+                    ? undefined
+                    : props.tickets.current_page,
+        },
+        {
+            only: ['lookup'],
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+            onStart: () => (isLookingUp.value = true),
+            onFinish: () => (isLookingUp.value = false),
+        },
+    );
+}
+
+function closeLookup() {
+    if (isLookingUp.value) {
+        return;
+    }
+    isLookupOpen.value = false;
+    if (props.lookup) {
+        lookUp(undefined);
+    }
+}
+
+/** Two drawers can't be open side by side, so the ticket's one waits for the lookup to be gone */
+function leaveLookupFor(ticket: Ticket | null, systemKey?: string) {
+    if (isLookingUp.value) {
+        return;
+    }
+    openAfterLookup = () => openDrawer(ticket, systemKey);
+    closeLookup();
+}
+
+function onLookupClosed() {
+    openAfterLookup?.();
+    openAfterLookup = null;
+}
+
+function openDrawer(ticket: Ticket | null, systemKey?: string) {
     selectedTicket.value = ticket;
+    newTicketSystemKey.value = systemKey;
     saveForm.clearErrors();
     isDrawerShown.value = true;
 }
@@ -111,17 +171,31 @@ function deleteTicket() {
             <p class="max-w-2xl text-tertiary-neutral">
                 {{ $t('tickets.description') }}
             </p>
-            <NeButton
-                v-if="props.tickets.total || props.search"
-                kind="primary"
-                size="lg"
-                @click="openDrawer(null)"
-            >
-                <template #prefix>
-                    <FontAwesomeIcon :icon="faCirclePlus" aria-hidden="true" />
-                </template>
-                {{ $t('tickets.create_ticket') }}
-            </NeButton>
+            <div class="flex flex-wrap gap-4">
+                <NeButton size="lg" @click="isLookupOpen = true">
+                    <template #prefix>
+                        <FontAwesomeIcon
+                            :icon="faMagnifyingGlass"
+                            aria-hidden="true"
+                        />
+                    </template>
+                    {{ $t('tickets.system_lookup') }}
+                </NeButton>
+                <NeButton
+                    v-if="props.tickets.total || props.search"
+                    kind="primary"
+                    size="lg"
+                    @click="openDrawer(null)"
+                >
+                    <template #prefix>
+                        <FontAwesomeIcon
+                            :icon="faCirclePlus"
+                            aria-hidden="true"
+                        />
+                    </template>
+                    {{ $t('tickets.create_ticket') }}
+                </NeButton>
+            </div>
         </div>
         <NeEmptyState
             v-if="!props.tickets.total && !props.search"
@@ -165,7 +239,7 @@ function deleteTicket() {
                 :current-page="props.tickets.current_page"
                 :page-size="props.tickets.per_page"
                 :rollout-percentage="props.rolloutPercentage"
-                @edit="openDrawer"
+                @edit="(ticket) => openDrawer(ticket)"
                 @delete="openDeleteModal"
                 @select-page="
                     (page) => load(props.search, props.tickets.per_page, page)
@@ -175,9 +249,20 @@ function deleteTicket() {
                 "
             />
         </div>
+        <SystemLookupDrawer
+            :is-shown="isLookupOpen"
+            :result="props.lookup"
+            :processing="isLookingUp"
+            @close="closeLookup"
+            @look-up="lookUp"
+            @create-ticket="(systemKey) => leaveLookupFor(null, systemKey)"
+            @edit-ticket="(ticket) => leaveLookupFor(ticket)"
+            @closed="onLookupClosed"
+        />
         <TicketDrawer
             :is-shown="isDrawerShown"
             :ticket="selectedTicket"
+            :initial-system-key="newTicketSystemKey"
             :rollout-percentage="props.rolloutPercentage"
             :errors="saveForm.errors"
             :processing="saveForm.processing"

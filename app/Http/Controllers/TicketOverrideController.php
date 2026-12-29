@@ -7,6 +7,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\LookUpSystemAction;
 use App\Models\Release;
 use App\Models\TicketOverride;
 use App\ReleaseState;
@@ -21,12 +22,13 @@ class TicketOverrideController extends Controller
 {
     /**
      * Lists the machines with a fixed ticket, newest first, with the percentage of the rollout in progress.
-     * A page past the last one redirects to the last one.
+     * A page past the last one redirects to the last one. Looks up what a machine gets, when its system key is given.
      */
-    public function index(Request $request): Response|RedirectResponse
+    public function index(Request $request, LookUpSystemAction $lookUpSystem): Response|RedirectResponse
     {
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
+            'system' => ['nullable', 'string', 'max:255'],
             'per_page' => ['integer', Rule::in([5, 10, 25, 50, 100])],
         ]);
         $search = $validated['search'] ?? null;
@@ -51,7 +53,8 @@ class TicketOverrideController extends Controller
                 'per_page' => $tickets->perPage(),
             ],
             'search' => $search,
-            'rolloutPercentage' => Release::query()
+            'lookup' => fn (): ?array => isset($validated['system']) ? $lookUpSystem->handle($validated['system']) : null,
+            'rolloutPercentage' => fn (): ?int => Release::query()
                 ->whereIn('state', [ReleaseState::ROLLING, ReleaseState::HELD])
                 ->latest('snapshot_id')
                 ->value('percentage'),

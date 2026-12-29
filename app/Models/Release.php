@@ -119,14 +119,21 @@ class Release extends Model
         });
 
         if (! is_null($current['rolling_id'])) {
-            // hashed with the release id, so each release picks a different first group of machines
-            $ticket = TicketOverride::ticketFor($systemId) ?? crc32("$systemId-{$current['rolling_id']}") % 100;
+            $ticket = TicketOverride::ticketFor($systemId) ?? self::pickTicket($current['rolling_id'], $systemId);
             if ($ticket < $current['percentage']) {
                 return $current['rolling_path'];
             }
         }
 
         return $current['complete_path'];
+    }
+
+    /**
+     * Ticket of a machine without a fixed one, hashed with the release id so each release picks a different first group of machines.
+     */
+    public static function pickTicket(int $releaseId, string $systemId): int
+    {
+        return crc32("$systemId-$releaseId") % 100;
     }
 
     public static function cacheKey(string $repository): string

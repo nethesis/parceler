@@ -151,7 +151,21 @@
         "filter_tickets": "Filter tickets",
         "no_tickets_found": "No tickets found",
         "no_tickets": "No tickets configured",
-        "no_tickets_description": "Systems without a fixed ticket get a different one for each release."
+        "no_tickets_description": "Systems without a fixed ticket get a different one for each release.",
+        "system_lookup": "System lookup",
+        "system_lookup_description": "Find out which release a system gets, and why.",
+        "look_up": "Look up",
+        "fixed_ticket": "{ticket}, fixed",
+        "picked_ticket": "{ticket}, picked for the current rollout",
+        "no_ticket_yet": "Picked when the next rollout starts",
+        "release": "Release",
+        "rolling_release": "Rolling release",
+        "complete_release": "Complete release",
+        "release_pulled_on": "Pulled on {date}",
+        "go_to_snapshot": "Go to snapshot",
+        "no_release": "No release yet",
+        "system_key_not_checked": "The system key is not checked, so a mistyped one gets a result too.",
+        "create_fixed_ticket": "Create fixed ticket"
     },
     "new_password": {
         "set_password": "Set password",

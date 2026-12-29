@@ -89,6 +89,18 @@ describe('TicketDrawer', () => {
         ]);
     });
 
+    it('creates a ticket for a given system key', async () => {
+        const screen = await renderDrawer({ initialSystemKey: 'NETH-2' });
+        await expect.element(systemKey).toHaveValue('NETH-2');
+
+        await ticketNumber.fill('0');
+        await page.getByRole('button', { name: 'Create' }).click();
+
+        expect(screen.emitted('save')).toEqual([
+            [{ system_id: 'NETH-2', ticket: '0', description: '' }],
+        ]);
+    });
+
     it('forgets what was typed when it is opened again', async () => {
         const screen = await renderDrawer();
         await systemKey.fill('NETH-2');
