@@ -8,6 +8,7 @@
 namespace App\Providers;
 
 use App\Services\LicenceVerification;
+use App\Services\MySystems;
 use App\Services\NetifydCatalogRepository;
 use App\Services\NetifydLicenseRepository;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -30,6 +31,9 @@ class AppServiceProvider extends ServiceProvider
                 config('repositories.endpoints.community'),
                 config('repositories.endpoints.enterprise_my'),
             );
+        });
+        $this->app->singleton(MySystems::class, function () {
+            return new MySystems(config('services.my.endpoint'), config('services.my.key'));
         });
         $this->app->singleton(NetifydLicenseRepository::class, function () {
             return new NetifydLicenseRepository(config('netifyd.endpoint'), config('netifyd.api-key'));

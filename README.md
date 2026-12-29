@@ -160,6 +160,8 @@ While most values are self-explanatory, there are a few that you need to manuall
   wrong value, the url generation is based off this value.
 - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: The account to sign in to the dashboard with. It's created on the first start,
   changing these values later doesn't update it. The `php` container doesn't start without them.
+- `MY_NETHESIS_IT_API_KEY`: The key used to list the systems on My, create a read-only one from your account page on
+  <https://my.nethesis.it>. It lasts 365 days at most, then it needs to be replaced.
 - `SESSION_SECURE_COOKIE`: Set it to `true` when the service is reached over HTTPS, so the session cookie is never
   sent over plain HTTP.
 

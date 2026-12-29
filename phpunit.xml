@@ -36,5 +36,6 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="REPOSITORY_RELEASE_TOKEN" value="testing" />
         <env name="NETIFYD_API_KEY" value="key" />
+        <env name="MY_NETHESIS_IT_API_KEY" value="key" />
     </php>
 </phpunit>
