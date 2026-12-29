@@ -14,6 +14,7 @@ class DevSeeder extends Seeder
         $this->call([
             ReleaseSeeder::class,
             TicketOverrideSeeder::class,
+            AuditLogSeeder::class,
         ]);
     }
 }

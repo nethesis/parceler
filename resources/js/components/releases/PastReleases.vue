@@ -29,7 +29,6 @@ import {
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import {
     NeButton,
-    NeDateRangeFilter,
     NeDropdownFilterV2,
     type NeDropdownFilterV2Option,
     NeEmptyState,
@@ -44,6 +43,7 @@ import {
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import DateRangeFilter from '@/components/common/DateRangeFilter.vue';
 import DateTime from '@/components/common/DateTime.vue';
 
 const props = defineProps<{
@@ -112,23 +112,6 @@ watch([statusFilter, pullDateFilter], () => {
     });
 });
 
-const pullDatePresets = computed(() => [
-    { label: t('releases.last_7_days'), value: () => lastDays(7) },
-    { label: t('releases.last_30_days'), value: () => lastDays(30) },
-]);
-
-function lastDays(days: number): [string, string] {
-    const first = new Date();
-    first.setDate(first.getDate() - days + 1);
-    return [toDay(first), toDay(new Date())];
-}
-
-function toDay(date: Date) {
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${date.getFullYear()}-${month}-${day}`;
-}
-
 // TODO: Remove this check once NePaginator stops emitting selectPageSize on mount
 function selectPageSize(pageSize: number) {
     if (pageSize !== props.pageSize) {
@@ -163,11 +146,9 @@ function resetFilters() {
                 :more-options-hidden-label="$t('common.more_options_hidden')"
                 :clear-search-label="$t('common.clear_search')"
             />
-            <NeDateRangeFilter
+            <DateRangeFilter
                 v-model="pullDateFilter"
                 :label="$t('releases.pull_date')"
-                :presets="pullDatePresets"
-                :max="toDay(new Date())"
             />
             <NeButton
                 kind="tertiary"

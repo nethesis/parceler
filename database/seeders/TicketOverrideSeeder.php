@@ -3,10 +3,13 @@
 namespace Database\Seeders;
 
 use App\Models\TicketOverride;
+use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class TicketOverrideSeeder extends Seeder
 {
+    use WithoutModelEvents;
+
     /**
      * Gives a fixed ticket to a few sample machines, enough to fill two pages, for development only.
      */

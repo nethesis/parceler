@@ -3,6 +3,7 @@ import {
     faBoxesStacked,
     faCamera,
     faHouse,
+    faList,
     faTicket,
     faUserGroup,
 } from '@fortawesome/free-solid-svg-icons';
@@ -23,6 +24,7 @@ const items = computed(() => [
     { href: '/snapshots', label: t('snapshots.title'), icon: faCamera },
     { href: '/tickets', label: t('tickets.title'), icon: faTicket },
     { href: '/users', label: t('users.title'), icon: faUserGroup },
+    { href: '/audit-log', label: t('audit_log.title'), icon: faList },
 ]);
 </script>
 

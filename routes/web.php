@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MySystemController;
 use App\Http\Controllers\ReleaseController;
@@ -42,6 +43,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         ->parameters(['tickets' => 'ticketOverride']);
     Route::resource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::post('/users/{user}/password-link', [UserController::class, 'createPasswordLink'])->name('users.password-link');
+    Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log');
     Route::get('/account', [AccountController::class, 'show'])->name('account');
     Route::put('/account/password', [AccountController::class, 'updatePassword'])->name('account.password');
 });

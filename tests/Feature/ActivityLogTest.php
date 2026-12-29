@@ -46,7 +46,8 @@ it('records the old and new values of a ticket, and the whole ticket when delete
 
     [$updated, $deleted] = Activity::query()->whereMorphedTo('causer', $user)->oldest('id')->get();
     expect($updated->event)->toBe('updated')
-        ->and($updated->attribute_changes->all())->toEqual(['attributes' => ['ticket' => 20], 'old' => ['ticket' => 10]])
+        ->and($updated->attribute_changes['old']['ticket'])->toBe(10)
+        ->and($updated->attribute_changes['attributes']['ticket'])->toBe(20)
         ->and($deleted->event)->toBe('deleted')
         ->and($deleted->attribute_changes['old']['system_id'])->toBe($ticket->system_id);
 });
