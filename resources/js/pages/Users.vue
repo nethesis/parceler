@@ -10,7 +10,7 @@ import DeleteUserModal from '@/components/users/DeleteUserModal.vue';
 import PasswordLinkModal, {
     type PasswordLink,
 } from '@/components/users/PasswordLinkModal.vue';
-import UserDrawer, { type UserValues } from '@/components/users/UserDrawer.vue';
+import UserDrawer from '@/components/users/UserDrawer.vue';
 import UsersTable, { type User } from '@/components/users/UsersTable.vue';
 
 defineOptions({ layout: AppShell });
@@ -30,8 +30,6 @@ const isDeleteModalShown = ref(false);
 const passwordLink = ref<PasswordLink | null>(null);
 const isPasswordLinkShown = ref(false);
 
-const saveForm = useForm<UserValues>({ name: '', email: '' });
-const deleteForm = useForm({});
 const passwordLinkForm = useForm({});
 
 function load(perPage: number, page: number) {
@@ -47,7 +45,6 @@ function load(perPage: number, page: number) {
 
 function openDrawer(user: User | null) {
     selectedUser.value = user;
-    saveForm.clearErrors();
     isDrawerShown.value = true;
 }
 
@@ -56,55 +53,20 @@ function openDeleteModal(user: User) {
     isDeleteModalShown.value = true;
 }
 
-function closeDrawer() {
-    if (!saveForm.processing) {
-        isDrawerShown.value = false;
-    }
-}
-
-function closeDeleteModal() {
-    if (!deleteForm.processing) {
-        isDeleteModalShown.value = false;
-    }
-}
-
-function saveUser(values: UserValues) {
-    Object.assign(saveForm, values);
-
-    if (selectedUser.value) {
-        saveForm.put(`/users/${selectedUser.value.id}`, {
-            preserveScroll: true,
-            onSuccess: () => (isDrawerShown.value = false),
-        });
-        return;
-    }
-
-    saveForm.post('/users', {
-        preserveScroll: true,
-        onSuccess: () => (isDrawerShown.value = false),
-        onFlash: showPasswordLink,
-    });
-}
-
 function createPasswordLink(user: User) {
     passwordLinkForm.post(`/users/${user.id}/password-link`, {
         preserveScroll: true,
-        onFlash: showPasswordLink,
+        onFlash: (flash) => {
+            if (flash.passwordLink) {
+                showPasswordLink(flash.passwordLink);
+            }
+        },
     });
 }
 
-function showPasswordLink(flash: { passwordLink?: PasswordLink }) {
-    if (flash.passwordLink) {
-        passwordLink.value = flash.passwordLink;
-        isPasswordLinkShown.value = true;
-    }
-}
-
-function deleteUser() {
-    deleteForm.delete(`/users/${selectedUser.value?.id}`, {
-        preserveScroll: true,
-        onSuccess: () => (isDeleteModalShown.value = false),
-    });
+function showPasswordLink(link: PasswordLink) {
+    passwordLink.value = link;
+    isPasswordLinkShown.value = true;
 }
 </script>
 
@@ -137,17 +99,13 @@ function deleteUser() {
         <UserDrawer
             :is-shown="isDrawerShown"
             :user="selectedUser"
-            :errors="saveForm.errors"
-            :processing="saveForm.processing"
-            @close="closeDrawer"
-            @save="saveUser"
+            @close="isDrawerShown = false"
+            @created="showPasswordLink"
         />
         <DeleteUserModal
             :is-shown="isDeleteModalShown"
             :user="selectedUser"
-            :processing="deleteForm.processing"
-            @close="closeDeleteModal"
-            @delete="deleteUser"
+            @close="isDeleteModalShown = false"
         />
         <PasswordLinkModal
             :is-shown="isPasswordLinkShown"

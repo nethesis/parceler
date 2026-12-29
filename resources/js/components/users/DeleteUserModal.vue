@@ -1,18 +1,32 @@
 <script setup lang="ts">
+import { useForm } from '@inertiajs/vue3';
 import { NeModal } from '@nethesis/vue-components';
 
 import type { User } from '@/components/users/UsersTable.vue';
 
-defineProps<{
+const props = defineProps<{
     isShown: boolean;
     user: User | null;
-    processing: boolean;
 }>();
 
 const emit = defineEmits<{
     close: [];
-    delete: [];
 }>();
+
+const form = useForm({});
+
+function close() {
+    if (!form.processing) {
+        emit('close');
+    }
+}
+
+function deleteUser() {
+    form.delete(`/users/${props.user?.id}`, {
+        preserveScroll: true,
+        onSuccess: () => emit('close'),
+    });
+}
 </script>
 
 <template>
@@ -22,12 +36,12 @@ const emit = defineEmits<{
         :title="$t('users.delete_user')"
         :primary-label="$t('common.delete')"
         primary-button-kind="danger"
-        :primary-button-disabled="processing"
-        :primary-button-loading="processing"
+        :primary-button-disabled="form.processing"
+        :primary-button-loading="form.processing"
         :cancel-label="$t('common.cancel')"
         :close-aria-label="$t('common.close')"
-        @close="emit('close')"
-        @primary-click="emit('delete')"
+        @close="close"
+        @primary-click="deleteUser"
     >
         <p class="wrap-anywhere">
             {{
