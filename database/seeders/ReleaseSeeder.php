@@ -15,14 +15,14 @@ class ReleaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    private const REPOSITORY = 'sample';
+    private const REPOSITORY = 'nethsecurity';
 
     private const PACKAGES = [
         'adblock', 'busybox', 'curl', 'dnsmasq-full', 'dropbear', 'firewall4', 'haproxy', 'mwan3', 'netifyd', 'openvpn', 'snort3', 'strongswan',
     ];
 
     /**
-     * Fills the last three months with the releases of a sample repository, one for each way they can end, for development only.
+     * Replaces the releases and snapshots of the repository with three months of sample ones, for development only.
      */
     public function run(): void
     {
