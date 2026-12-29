@@ -139,3 +139,23 @@ it('looks up a system and gives it a ticket', function () {
         ->assertMissing('[role=dialog]')
         ->assertNoSmoke();
 });
+
+it('opens a linked lookup and keeps the table filter when it closes', function () {
+    actingAs(User::factory()->create());
+    TicketOverride::factory()->create(['system_id' => 'NETH-1', 'ticket' => 5]);
+
+    visit('/tickets?search=NETH&system=NETH-1')
+        ->assertSee('5, fixed')
+        ->assertScript('document.activeElement.value', 'NETH-1')
+        ->click('[role=dialog] button:has-text("Close")')
+        ->assertMissing('[role=dialog]')
+        ->assertQueryStringMissing('system')
+        ->assertQueryStringHas('search', 'NETH')
+        ->click('Users')
+        ->assertPathIs('/users')
+        ->back()
+        ->assertPathIs('/tickets')
+        ->assertSeeIn('[role=grid]', 'NETH-1')
+        ->assertMissing('[role=dialog]')
+        ->assertNoSmoke();
+});

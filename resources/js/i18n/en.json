@@ -155,6 +155,8 @@
         "system_lookup": "System lookup",
         "system_lookup_description": "Find out which release a system gets, and why.",
         "look_up": "Look up",
+        "cannot_look_up_system": "Cannot look up system",
+        "cannot_look_up_system_description": "Reload the page and try again.",
         "fixed_ticket": "{ticket}, fixed",
         "picked_ticket": "{ticket}, picked for the current rollout",
         "no_ticket_yet": "Picked when the next rollout starts",

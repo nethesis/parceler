@@ -7,6 +7,7 @@ export type TicketValues = {
 </script>
 
 <script setup lang="ts">
+import { useForm } from '@inertiajs/vue3';
 import {
     focusElement,
     NeButton,
@@ -26,14 +27,10 @@ const props = defineProps<{
     /** Fills in the system key of a new ticket */
     initialSystemKey?: string;
     rolloutPercentage: number | null;
-    /** What the server refused */
-    errors: Partial<TicketValues>;
-    processing: boolean;
 }>();
 
 const emit = defineEmits<{
     close: [];
-    save: [values: TicketValues];
 }>();
 
 const { t } = useI18n();
@@ -42,45 +39,24 @@ const systemKeyRef = ref<InstanceType<typeof NeTextInput>>();
 const ticketRef = ref<InstanceType<typeof NeTextInput>>();
 const descriptionRef = ref<InstanceType<typeof NeTextInput>>();
 
-const systemKey = ref('');
-const ticketNumber = ref('');
-const description = ref('');
-const systemKeyError = ref('');
-const ticketError = ref('');
+const form = useForm<TicketValues>({
+    system_id: '',
+    ticket: '',
+    description: '',
+});
 
 watch(
     () => props.isShown,
     (isShown) => {
         if (isShown) {
-            systemKey.value =
+            form.system_id =
                 props.ticket?.system_id ?? props.initialSystemKey ?? '';
-            ticketNumber.value = props.ticket
-                ? String(props.ticket.ticket)
-                : '';
-            description.value = props.ticket?.description ?? '';
-            systemKeyError.value = '';
-            ticketError.value = '';
+            form.ticket = props.ticket ? String(props.ticket.ticket) : '';
+            form.description = props.ticket?.description ?? '';
+            form.clearErrors();
         }
     },
     { immediate: true },
-);
-
-// the fields are disabled while saving, so they take the focus only once it ends
-watch(
-    () => props.processing,
-    (processing) => {
-        if (processing) {
-            return;
-        }
-        if (props.errors.system_id) {
-            focusElement(systemKeyRef);
-        } else if (props.errors.ticket) {
-            focusElement(ticketRef);
-        } else if (props.errors.description) {
-            focusElement(descriptionRef);
-        }
-    },
-    { flush: 'post' },
 );
 
 function focusFirstField() {
@@ -89,26 +65,46 @@ function focusFirstField() {
     );
 }
 
-function save() {
-    systemKeyError.value = systemKey.value ? '' : t('tickets.enter_system_key');
-    ticketError.value = /^\d{1,2}$/.test(ticketNumber.value)
-        ? ''
-        : t('tickets.enter_ticket', { min: 0, max: 99 });
-
-    if (systemKeyError.value) {
+function focusFirstError() {
+    if (form.errors.system_id) {
         focusElement(systemKeyRef);
-        return;
-    }
-    if (ticketError.value) {
+    } else if (form.errors.ticket) {
         focusElement(ticketRef);
+    } else if (form.errors.description) {
+        focusElement(descriptionRef);
+    }
+}
+
+function close() {
+    if (!form.processing) {
+        emit('close');
+    }
+}
+
+function save() {
+    form.clearErrors();
+    if (!form.system_id) {
+        form.setError('system_id', t('tickets.enter_system_key'));
+    }
+    if (!/^\d{1,2}$/.test(form.ticket)) {
+        form.setError('ticket', t('tickets.enter_ticket', { min: 0, max: 99 }));
+    }
+    if (form.hasErrors) {
+        focusFirstError();
         return;
     }
 
-    emit('save', {
-        system_id: systemKey.value,
-        ticket: ticketNumber.value,
-        description: description.value,
-    });
+    const options = {
+        preserveScroll: true,
+        onSuccess: () => emit('close'),
+        // the fields are disabled while saving, so they take the focus only once it ends
+        onFinish: focusFirstError,
+    };
+    if (props.ticket) {
+        form.put(`/tickets/${props.ticket.id}`, options);
+    } else {
+        form.post('/tickets', options);
+    }
 }
 </script>
 
@@ -120,16 +116,16 @@ function save() {
         "
         :close-aria-label="$t('common.close')"
         @show="focusFirstField"
-        @close="emit('close')"
+        @close="close"
     >
         <form novalidate @submit.prevent="save">
             <div class="space-y-6">
                 <NeTextInput
                     ref="systemKeyRef"
-                    v-model.trim="systemKey"
+                    v-model.trim="form.system_id"
                     :label="$t('tickets.system_key')"
-                    :invalid-message="systemKeyError || errors.system_id"
-                    :disabled="ticket !== null || processing"
+                    :invalid-message="form.errors.system_id"
+                    :disabled="ticket !== null || form.processing"
                 />
                 <NeInlineNotification
                     kind="info"
@@ -144,23 +140,23 @@ function save() {
                 />
                 <NeTextInput
                     ref="ticketRef"
-                    v-model.trim="ticketNumber"
+                    v-model.trim="form.ticket"
                     inputmode="numeric"
                     :label="$t('tickets.ticket')"
                     :helper-text="
                         $t('tickets.ticket_helper', { min: 0, max: 99 })
                     "
-                    :invalid-message="ticketError || errors.ticket"
-                    :disabled="processing"
+                    :invalid-message="form.errors.ticket"
+                    :disabled="form.processing"
                 />
                 <NeTextInput
                     ref="descriptionRef"
-                    v-model.trim="description"
+                    v-model.trim="form.description"
                     optional
                     :optional-label="$t('common.optional')"
                     :label="$t('tickets.ticket_description')"
-                    :invalid-message="errors.description"
-                    :disabled="processing"
+                    :invalid-message="form.errors.description"
+                    :disabled="form.processing"
                 />
             </div>
             <hr class="my-8 border-gray-200 dark:border-gray-700" />
@@ -168,8 +164,8 @@ function save() {
                 <NeButton
                     kind="tertiary"
                     size="lg"
-                    :disabled="processing"
-                    @click="emit('close')"
+                    :disabled="form.processing"
+                    @click="close"
                 >
                     {{ $t('common.cancel') }}
                 </NeButton>
@@ -177,8 +173,8 @@ function save() {
                     type="submit"
                     kind="primary"
                     size="lg"
-                    :disabled="processing"
-                    :loading="processing"
+                    :disabled="form.processing"
+                    :loading="form.processing"
                 >
                     {{ ticket ? $t('common.save') : $t('common.create') }}
                 </NeButton>

@@ -1,18 +1,32 @@
 <script setup lang="ts">
+import { useForm } from '@inertiajs/vue3';
 import { NeModal } from '@nethesis/vue-components';
 
 import type { Ticket } from '@/components/tickets/TicketsTable.vue';
 
-defineProps<{
+const props = defineProps<{
     isShown: boolean;
     ticket: Ticket | null;
-    processing: boolean;
 }>();
 
 const emit = defineEmits<{
     close: [];
-    delete: [];
 }>();
+
+const form = useForm({});
+
+function close() {
+    if (!form.processing) {
+        emit('close');
+    }
+}
+
+function deleteTicket() {
+    form.delete(`/tickets/${props.ticket?.id}`, {
+        preserveScroll: true,
+        onSuccess: () => emit('close'),
+    });
+}
 </script>
 
 <template>
@@ -22,12 +36,12 @@ const emit = defineEmits<{
         :title="$t('tickets.delete_ticket')"
         :primary-label="$t('common.delete')"
         primary-button-kind="danger"
-        :primary-button-disabled="processing"
-        :primary-button-loading="processing"
+        :primary-button-disabled="form.processing"
+        :primary-button-loading="form.processing"
         :cancel-label="$t('common.cancel')"
         :close-aria-label="$t('common.close')"
-        @close="emit('close')"
-        @primary-click="emit('delete')"
+        @close="close"
+        @primary-click="deleteTicket"
     >
         <p class="wrap-anywhere">
             {{

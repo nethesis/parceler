@@ -32,6 +32,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::post('/releases/{repository}/hold', [ReleaseController::class, 'hold'])->name('releases.hold');
     Route::post('/releases/{repository}/resume', [ReleaseController::class, 'resume'])->name('releases.resume');
     Route::resource('snapshots', SnapshotController::class)->only(['index', 'show']);
+    Route::get('/tickets/lookup', [TicketOverrideController::class, 'lookup'])->name('tickets.lookup');
     Route::resource('tickets', TicketOverrideController::class)
         ->except(['create', 'show', 'edit'])
         ->parameters(['tickets' => 'ticketOverride']);

@@ -12,6 +12,7 @@ use App\Models\Release;
 use App\Models\TicketOverride;
 use App\ReleaseState;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,9 +23,9 @@ class TicketOverrideController extends Controller
 {
     /**
      * Lists the machines with a fixed ticket, newest first, with the percentage of the rollout in progress.
-     * A page past the last one redirects to the last one. Looks up what a machine gets, when its system key is given.
+     * A page past the last one redirects to the last one.
      */
-    public function index(Request $request, LookUpSystemAction $lookUpSystem): Response|RedirectResponse
+    public function index(Request $request): Response|RedirectResponse
     {
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
@@ -53,12 +54,19 @@ class TicketOverrideController extends Controller
                 'per_page' => $tickets->perPage(),
             ],
             'search' => $search,
-            'lookup' => fn (): ?array => isset($validated['system']) ? $lookUpSystem->handle($validated['system']) : null,
-            'rolloutPercentage' => fn (): ?int => Release::query()
+            'system' => $validated['system'] ?? null,
+            'rolloutPercentage' => Release::query()
                 ->whereIn('state', [ReleaseState::ROLLING, ReleaseState::HELD])
                 ->latest('snapshot_id')
                 ->value('percentage'),
         ]);
+    }
+
+    public function lookup(Request $request, LookUpSystemAction $lookUpSystem): JsonResponse
+    {
+        $validated = $request->validate(['system' => ['required', 'string', 'max:255']]);
+
+        return response()->json($lookUpSystem->handle($validated['system']));
     }
 
     public function store(Request $request): RedirectResponse

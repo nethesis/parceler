@@ -16,10 +16,11 @@ import {
     faPenToSquare,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
-import { Link } from '@inertiajs/vue3';
+import { Link, useHttp } from '@inertiajs/vue3';
 import {
     focusElement,
     NeButton,
+    NeInlineNotification,
     NeLink,
     NeSideDrawer,
     NeTextInput,
@@ -30,17 +31,12 @@ import { useI18n } from 'vue-i18n';
 import DateTime from '@/components/common/DateTime.vue';
 import type { Ticket } from '@/components/tickets/TicketsTable.vue';
 
-const props = defineProps<{
-    isShown: boolean;
-    result: SystemLookupResult | null;
-    processing: boolean;
-}>();
+const isShown = defineModel<boolean>('isShown', { required: true });
+/** The system being looked up, null when there is none */
+const system = defineModel<string | null>('system', { required: true });
 
+/** Both are emitted once the drawer is gone, or it would take the focus back from the next one */
 const emit = defineEmits<{
-    lookUp: [systemKey: string];
-    close: [];
-    /** The drawer finished sliding out */
-    closed: [];
     createTicket: [systemKey: string];
     editTicket: [ticket: Ticket];
 }>();
@@ -48,28 +44,70 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 const systemKeyRef = ref<InstanceType<typeof NeTextInput>>();
-const systemKey = ref('');
-const systemKeyError = ref('');
+const lookup = useHttp<{ system: string }, SystemLookupResult>({
+    system: system.value ?? '',
+});
+const hasFailed = ref(false);
+let afterClose: (() => void) | null = null;
+
+if (system.value) {
+    fetchResult();
+}
 
 watch(
-    () => props.isShown,
-    (isShown) => {
-        if (isShown) {
-            systemKey.value = props.result?.system_key ?? '';
-            systemKeyError.value = '';
-            focusElement(systemKeyRef);
+    isShown,
+    () => {
+        if (isShown.value) {
+            focusSystemKey();
         }
     },
     { immediate: true },
 );
 
+function focusSystemKey() {
+    focusElement(systemKeyRef);
+}
+
 function lookUp() {
-    systemKeyError.value = systemKey.value ? '' : t('tickets.enter_system_key');
-    if (systemKeyError.value) {
-        focusElement(systemKeyRef);
+    if (!lookup.system) {
+        lookup.setError('system', t('tickets.enter_system_key'));
+        focusSystemKey();
         return;
     }
-    emit('lookUp', systemKey.value);
+    system.value = lookup.system;
+    fetchResult();
+}
+
+function fetchResult() {
+    hasFailed.value = false;
+    lookup.get('/tickets/lookup').catch(() => (hasFailed.value = true));
+}
+
+function close() {
+    if (lookup.processing) {
+        return;
+    }
+    isShown.value = false;
+    system.value = null;
+}
+
+function createTicket(systemKey: string) {
+    afterClose = () => emit('createTicket', systemKey);
+    close();
+}
+
+function editTicket(ticket: Ticket) {
+    afterClose = () => emit('editTicket', ticket);
+    close();
+}
+
+function onClosed() {
+    lookup.system = '';
+    lookup.response = null;
+    lookup.clearErrors();
+    hasFailed.value = false;
+    afterClose?.();
+    afterClose = null;
 }
 </script>
 
@@ -78,25 +116,25 @@ function lookUp() {
         :is-shown="isShown"
         :title="$t('tickets.system_lookup')"
         :close-aria-label="$t('common.close')"
-        @close="emit('close')"
+        @close="close"
     >
-        <p class="mb-6 text-tertiary-neutral" @vue:unmounted="emit('closed')">
+        <p class="mb-6 text-tertiary-neutral" @vue:unmounted="onClosed">
             {{ $t('tickets.system_lookup_description') }}
         </p>
         <form class="space-y-6" novalidate @submit.prevent="lookUp">
             <NeTextInput
                 ref="systemKeyRef"
-                v-model.trim="systemKey"
+                v-model.trim="lookup.system"
                 maxlength="255"
                 :label="$t('tickets.system_key')"
-                :invalid-message="systemKeyError"
+                :invalid-message="lookup.errors.system"
             />
             <NeButton
                 type="submit"
                 kind="primary"
                 size="lg"
-                :loading="processing"
-                :disabled="processing"
+                :loading="lookup.processing"
+                :disabled="lookup.processing"
             >
                 <template #prefix>
                     <FontAwesomeIcon
@@ -107,29 +145,36 @@ function lookUp() {
                 {{ $t('tickets.look_up') }}
             </NeButton>
         </form>
+        <NeInlineNotification
+            v-if="hasFailed"
+            kind="error"
+            class="mt-6"
+            :title="$t('tickets.cannot_look_up_system')"
+            :description="$t('tickets.cannot_look_up_system_description')"
+        />
         <div
-            v-if="result"
+            v-if="lookup.response"
             class="mt-8 border-t border-gray-200 pt-8 dark:border-gray-700"
             role="status"
         >
             <dl class="space-y-4 wrap-anywhere">
                 <div>
                     <dt class="font-medium">{{ $t('tickets.system_key') }}</dt>
-                    <dd>{{ result.system_key }}</dd>
+                    <dd>{{ lookup.response.system_key }}</dd>
                 </div>
                 <div>
                     <dt class="font-medium">{{ $t('tickets.ticket') }}</dt>
-                    <dd v-if="result.ticket_override">
+                    <dd v-if="lookup.response.ticket_override">
                         {{
                             $t('tickets.fixed_ticket', {
-                                ticket: result.ticket,
+                                ticket: lookup.response.ticket,
                             })
                         }}
                     </dd>
-                    <dd v-else-if="result.ticket !== null">
+                    <dd v-else-if="lookup.response.ticket !== null">
                         {{
                             $t('tickets.picked_ticket', {
-                                ticket: result.ticket,
+                                ticket: lookup.response.ticket,
                             })
                         }}
                     </dd>
@@ -137,20 +182,26 @@ function lookUp() {
                 </div>
                 <div>
                     <dt class="font-medium">{{ $t('tickets.release') }}</dt>
-                    <dd v-if="result.snapshot">
-                        <p>{{ $t(`tickets.${result.release}_release`) }}</p>
+                    <dd v-if="lookup.response.snapshot">
+                        <p>
+                            {{
+                                $t(`tickets.${lookup.response.release}_release`)
+                            }}
+                        </p>
                         <i18n-t
                             keypath="tickets.release_pulled_on"
                             tag="p"
                             scope="global"
                         >
                             <template #date>
-                                <DateTime :date="result.snapshot.pulled_at" />
+                                <DateTime
+                                    :date="lookup.response.snapshot.pulled_at"
+                                />
                             </template>
                         </i18n-t>
                         <Link
                             :as="NeLink"
-                            :href="`/snapshots/${result.snapshot.id}`"
+                            :href="`/snapshots/${lookup.response.snapshot.id}`"
                         >
                             {{ $t('tickets.go_to_snapshot') }}
                         </Link>
@@ -162,10 +213,11 @@ function lookUp() {
                 {{ $t('tickets.system_key_not_checked') }}
             </p>
             <NeButton
-                v-if="result.ticket_override"
+                v-if="lookup.response.ticket_override"
                 size="lg"
                 class="mt-6"
-                @click="emit('editTicket', result.ticket_override)"
+                :disabled="lookup.processing"
+                @click="editTicket(lookup.response.ticket_override)"
             >
                 <template #prefix>
                     <FontAwesomeIcon :icon="faPenToSquare" aria-hidden="true" />
@@ -176,7 +228,8 @@ function lookUp() {
                 v-else
                 size="lg"
                 class="mt-6"
-                @click="emit('createTicket', result.system_key)"
+                :disabled="lookup.processing"
+                @click="createTicket(lookup.response.system_key)"
             >
                 <template #prefix>
                     <FontAwesomeIcon :icon="faCirclePlus" aria-hidden="true" />

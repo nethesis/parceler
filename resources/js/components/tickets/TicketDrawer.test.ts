@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { router } from '@inertiajs/vue3';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser';
 import { render } from 'vitest-browser-vue';
 
@@ -15,22 +16,28 @@ const systemKey = page.getByLabelText('System key');
 const ticketNumber = page.getByLabelText('Ticket');
 const description = page.getByLabelText('Description', { exact: false });
 
+const post = vi.spyOn(router, 'post');
+const put = vi.spyOn(router, 'put');
+
 function renderDrawer(props = {}) {
     return render(TicketDrawer, {
         props: {
             isShown: true,
             ticket: null,
             rolloutPercentage: 25,
-            errors: {},
-            processing: false,
             ...props,
         },
     });
 }
 
 describe('TicketDrawer', () => {
+    beforeEach(() => {
+        post.mockReset().mockImplementation(() => {});
+        put.mockReset().mockImplementation(() => {});
+    });
+
     it('asks for the missing fields, focuses the first one and does not save', async () => {
-        const screen = await renderDrawer();
+        await renderDrawer();
 
         await page.getByRole('button', { name: 'Create' }).click();
 
@@ -41,13 +48,13 @@ describe('TicketDrawer', () => {
             .element(page.getByText('Enter a number from 0 to 99'))
             .toBeVisible();
         await expect.element(systemKey).toHaveFocus();
-        expect(screen.emitted('save')).toBeUndefined();
+        expect(post).not.toHaveBeenCalled();
     });
 
     it.each(['-1', '100', '1.5', 'first'])(
         'refuses %s as a ticket',
         async (value) => {
-            const screen = await renderDrawer();
+            await renderDrawer();
             await systemKey.fill('NETH-1');
             await ticketNumber.fill(value);
 
@@ -57,23 +64,32 @@ describe('TicketDrawer', () => {
                 .element(page.getByText('Enter a number from 0 to 99'))
                 .toBeVisible();
             await expect.element(ticketNumber).toHaveFocus();
-            expect(screen.emitted('save')).toBeUndefined();
+            expect(post).not.toHaveBeenCalled();
         },
     );
 
     it.each(['0', '99'])('saves a new ticket %s', async (value) => {
+        post.mockImplementation((_url, _data, options) => {
+            options?.onSuccess?.({} as never);
+        });
         const screen = await renderDrawer();
         await systemKey.fill('NETH-1');
         await ticketNumber.fill(value);
 
         await page.getByRole('button', { name: 'Create' }).click();
 
-        expect(screen.emitted('save')).toEqual([
-            [{ system_id: 'NETH-1', ticket: value, description: '' }],
-        ]);
+        expect(post).toHaveBeenCalledExactlyOnceWith(
+            '/tickets',
+            { system_id: 'NETH-1', ticket: value, description: '' },
+            expect.anything(),
+        );
+        expect(screen.emitted('close')).toHaveLength(1);
     });
 
     it('edits everything but the system key', async () => {
+        put.mockImplementation((_url, _data, options) => {
+            options?.onSuccess?.({} as never);
+        });
         const screen = await renderDrawer({ ticket });
         await expect.element(systemKey).toHaveValue('NETH-1');
         await expect.element(systemKey).toBeDisabled();
@@ -84,21 +100,26 @@ describe('TicketDrawer', () => {
         await description.fill('');
         await page.getByRole('button', { name: 'Save' }).click();
 
-        expect(screen.emitted('save')).toEqual([
-            [{ system_id: 'NETH-1', ticket: '42', description: '' }],
-        ]);
+        expect(put).toHaveBeenCalledExactlyOnceWith(
+            '/tickets/1',
+            { system_id: 'NETH-1', ticket: '42', description: '' },
+            expect.anything(),
+        );
+        expect(screen.emitted('close')).toHaveLength(1);
     });
 
     it('creates a ticket for a given system key', async () => {
-        const screen = await renderDrawer({ initialSystemKey: 'NETH-2' });
+        await renderDrawer({ initialSystemKey: 'NETH-2' });
         await expect.element(systemKey).toHaveValue('NETH-2');
 
         await ticketNumber.fill('0');
         await page.getByRole('button', { name: 'Create' }).click();
 
-        expect(screen.emitted('save')).toEqual([
-            [{ system_id: 'NETH-2', ticket: '0', description: '' }],
-        ]);
+        expect(post).toHaveBeenCalledExactlyOnceWith(
+            '/tickets',
+            { system_id: 'NETH-2', ticket: '0', description: '' },
+            expect.anything(),
+        );
     });
 
     it('forgets what was typed when it is opened again', async () => {
@@ -115,14 +136,24 @@ describe('TicketDrawer', () => {
             .not.toBeInTheDocument();
     });
 
-    it('shows what the server refused and focuses it once saving ends', async () => {
-        const screen = await renderDrawer({ processing: true });
+    it('stays open while saving, then focuses what the server refused', async () => {
+        post.mockImplementation((_url, _data, options) => {
+            options?.onStart?.({} as never);
+        });
+        const screen = await renderDrawer();
+        await systemKey.fill('NETH-1');
+        await ticketNumber.fill('5');
+        await page.getByRole('button', { name: 'Create' }).click();
         await expect.element(systemKey).toBeDisabled();
 
-        await screen.rerender({
-            processing: false,
-            errors: { system_id: 'This system key already has a ticket' },
+        await page.getByRole('button', { name: 'Close' }).click();
+        expect(screen.emitted('close')).toBeUndefined();
+
+        const options = post.mock.calls[0]?.[2];
+        options?.onError?.({
+            system_id: 'This system key already has a ticket',
         });
+        options?.onFinish?.({} as never);
 
         await expect
             .element(page.getByText('This system key already has a ticket'))

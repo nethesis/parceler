@@ -5,18 +5,14 @@ import {
     faTicket,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import { NeButton, NeEmptyState, NeHeading } from '@nethesis/vue-components';
 import { ref } from 'vue';
 
 import AppShell from '@/components/shell/AppShell.vue';
 import DeleteTicketModal from '@/components/tickets/DeleteTicketModal.vue';
-import SystemLookupDrawer, {
-    type SystemLookupResult,
-} from '@/components/tickets/SystemLookupDrawer.vue';
-import TicketDrawer, {
-    type TicketValues,
-} from '@/components/tickets/TicketDrawer.vue';
+import SystemLookupDrawer from '@/components/tickets/SystemLookupDrawer.vue';
+import TicketDrawer from '@/components/tickets/TicketDrawer.vue';
 import TicketsFilter from '@/components/tickets/TicketsFilter.vue';
 import TicketsTable, {
     type Ticket,
@@ -32,30 +28,21 @@ const props = defineProps<{
         per_page: number;
     };
     search: string | null;
+    /** The system to look up, from the URL */
+    system: string | null;
     rolloutPercentage: number | null;
-    lookup: SystemLookupResult | null;
 }>();
 
 const selectedTicket = ref<Ticket | null>(null);
 const newTicketSystemKey = ref<string>();
 const isDrawerShown = ref(false);
-const isLookupOpen = ref(props.lookup !== null);
+const isLookupOpen = ref(props.system !== null);
 const isDeleteModalShown = ref(false);
-
-const saveForm = useForm<TicketValues>({
-    system_id: '',
-    ticket: '',
-    description: '',
-});
-const deleteForm = useForm({});
-const isLookingUp = ref(false);
-let openAfterLookup: (() => void) | null = null;
 
 function load(search: string | null, perPage: number, page: number) {
     router.get(
         '/tickets',
         {
-            system: props.lookup?.system_key,
             search: search || undefined,
             per_page: perPage === 10 ? undefined : perPage,
             page: page === 1 ? undefined : page,
@@ -64,102 +51,30 @@ function load(search: string | null, perPage: number, page: number) {
     );
 }
 
-function lookUp(systemKey: string | undefined) {
-    router.get(
-        '/tickets',
-        {
-            system: systemKey,
-            search: props.search || undefined,
-            per_page:
-                props.tickets.per_page === 10
-                    ? undefined
-                    : props.tickets.per_page,
-            page:
-                props.tickets.current_page === 1
-                    ? undefined
-                    : props.tickets.current_page,
-        },
-        {
-            only: ['lookup'],
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-            onStart: () => (isLookingUp.value = true),
-            onFinish: () => (isLookingUp.value = false),
-        },
-    );
-}
-
-function closeLookup() {
-    if (isLookingUp.value) {
-        return;
+function setSystem(system: string | null) {
+    const url = new URL(window.location.href);
+    if (system) {
+        url.searchParams.set('system', system);
+    } else {
+        url.searchParams.delete('system');
     }
-    isLookupOpen.value = false;
-    if (props.lookup) {
-        lookUp(undefined);
-    }
-}
-
-/** Two drawers can't be open side by side, so the ticket's one waits for the lookup to be gone */
-function leaveLookupFor(ticket: Ticket | null, systemKey?: string) {
-    if (isLookingUp.value) {
-        return;
-    }
-    openAfterLookup = () => openDrawer(ticket, systemKey);
-    closeLookup();
-}
-
-function onLookupClosed() {
-    openAfterLookup?.();
-    openAfterLookup = null;
+    router.replace({
+        url: url.pathname + url.search,
+        props: (current) => ({ ...current, system }),
+        preserveState: true,
+        preserveScroll: true,
+    });
 }
 
 function openDrawer(ticket: Ticket | null, systemKey?: string) {
     selectedTicket.value = ticket;
     newTicketSystemKey.value = systemKey;
-    saveForm.clearErrors();
     isDrawerShown.value = true;
 }
 
 function openDeleteModal(ticket: Ticket) {
     selectedTicket.value = ticket;
     isDeleteModalShown.value = true;
-}
-
-function closeDrawer() {
-    if (!saveForm.processing) {
-        isDrawerShown.value = false;
-    }
-}
-
-function closeDeleteModal() {
-    if (!deleteForm.processing) {
-        isDeleteModalShown.value = false;
-    }
-}
-
-function saveTicket(values: TicketValues) {
-    Object.assign(saveForm, values);
-
-    if (selectedTicket.value) {
-        saveForm.put(`/tickets/${selectedTicket.value.id}`, {
-            preserveScroll: true,
-            onSuccess: () => (isDrawerShown.value = false),
-        });
-        return;
-    }
-
-    saveForm.post('/tickets', {
-        preserveScroll: true,
-        onSuccess: () => (isDrawerShown.value = false),
-    });
-}
-
-function deleteTicket() {
-    deleteForm.delete(`/tickets/${selectedTicket.value?.id}`, {
-        preserveScroll: true,
-        onSuccess: () => (isDeleteModalShown.value = false),
-    });
 }
 </script>
 
@@ -250,31 +165,23 @@ function deleteTicket() {
             />
         </div>
         <SystemLookupDrawer
-            :is-shown="isLookupOpen"
-            :result="props.lookup"
-            :processing="isLookingUp"
-            @close="closeLookup"
-            @look-up="lookUp"
-            @create-ticket="(systemKey) => leaveLookupFor(null, systemKey)"
-            @edit-ticket="(ticket) => leaveLookupFor(ticket)"
-            @closed="onLookupClosed"
+            v-model:is-shown="isLookupOpen"
+            :system="props.system"
+            @update:system="setSystem"
+            @create-ticket="(systemKey) => openDrawer(null, systemKey)"
+            @edit-ticket="(ticket) => openDrawer(ticket)"
         />
         <TicketDrawer
             :is-shown="isDrawerShown"
             :ticket="selectedTicket"
             :initial-system-key="newTicketSystemKey"
             :rollout-percentage="props.rolloutPercentage"
-            :errors="saveForm.errors"
-            :processing="saveForm.processing"
-            @close="closeDrawer"
-            @save="saveTicket"
+            @close="isDrawerShown = false"
         />
         <DeleteTicketModal
             :is-shown="isDeleteModalShown"
             :ticket="selectedTicket"
-            :processing="deleteForm.processing"
-            @close="closeDeleteModal"
-            @delete="deleteTicket"
+            @close="isDeleteModalShown = false"
         />
     </div>
 </template>

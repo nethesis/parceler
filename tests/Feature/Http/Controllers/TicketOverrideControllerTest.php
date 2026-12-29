@@ -9,6 +9,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\delete;
 use function Pest\Laravel\get;
+use function Pest\Laravel\getJson;
 use function Pest\Laravel\post;
 use function Pest\Laravel\put;
 use function Pest\Laravel\withoutVite;
@@ -117,18 +118,27 @@ it('creates a ticket and leaves the filter and the page', function (int $ticket)
     expect(TicketOverride::ticketFor('NETH-1'))->toBe($ticket);
 })->with([0, 99]);
 
-it('looks up a system only when its key is given', function () {
+it('passes the system to look up to the page', function () {
     actingAs(User::factory()->create());
 
-    get('/tickets')->assertInertia(fn (Assert $page) => $page->where('lookup', null));
-    get('/tickets?system=NETH-1')->assertInertia(fn (Assert $page) => $page
-        ->where('lookup.system_key', 'NETH-1')
-        ->where('lookup.release', null)
-        ->reloadOnly('lookup', fn (Assert $reload) => $reload
-            ->where('lookup.system_key', 'NETH-1')
-            ->missing('tickets')
-            ->missing('rolloutPercentage')));
-    get('/tickets?system='.str_repeat('a', 256))->assertSessionHasErrors('system');
+    get('/tickets')->assertInertia(fn (Assert $page) => $page->where('system', null));
+    get('/tickets?system=NETH-1')->assertInertia(fn (Assert $page) => $page->where('system', 'NETH-1'));
+});
+
+it('looks up a system', function () {
+    getJson('/tickets/lookup?system=NETH-1')->assertUnauthorized();
+
+    actingAs(User::factory()->create());
+
+    getJson('/tickets/lookup?system=NETH-1')->assertOk()->assertExactJson([
+        'system_key' => 'NETH-1',
+        'ticket' => null,
+        'ticket_override' => null,
+        'release' => null,
+        'snapshot' => null,
+    ]);
+    getJson('/tickets/lookup')->assertJsonValidationErrorFor('system');
+    getJson('/tickets/lookup?system='.str_repeat('a', 256))->assertJsonValidationErrorFor('system');
 });
 
 it('rejects a second ticket for the same machine', function () {

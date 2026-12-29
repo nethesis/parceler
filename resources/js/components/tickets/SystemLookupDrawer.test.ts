@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { http } from '@inertiajs/vue3';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser';
 import { render } from 'vitest-browser-vue';
 
@@ -16,37 +17,66 @@ const result: SystemLookupResult = {
 };
 
 const systemKey = page.getByRole('textbox', { name: 'System key' });
+const lookUpButton = page.getByRole('button', { name: 'Look up' });
 
-function renderLookup(props = {}) {
-    return render(SystemLookupDrawer, {
-        props: {
-            isShown: true,
-            result: null as SystemLookupResult | null,
-            processing: false,
-            ...props,
-        },
+const request = vi.spyOn(http.getClient(), 'request');
+
+function respondWith(values: object, status = 200) {
+    request.mockResolvedValue({
+        status,
+        data: JSON.stringify(values),
+        headers: {},
     });
 }
 
+async function lookUp(values = {}) {
+    respondWith({ ...result, ...values });
+    const screen = await render(SystemLookupDrawer, {
+        props: { isShown: true, system: null },
+    });
+    await systemKey.fill(' NETH-1 ');
+    await lookUpButton.click();
+    return screen;
+}
+
 describe('SystemLookupDrawer', () => {
-    it('looks up the typed system key', async () => {
-        const screen = await renderLookup();
-        await systemKey.fill(' NETH-1 ');
+    beforeEach(() => {
+        request.mockReset();
+    });
 
-        await page.getByRole('button', { name: 'Look up' }).click();
+    it('looks up the typed system key and passes it on', async () => {
+        const screen = await lookUp();
 
-        expect(screen.emitted('lookUp')).toEqual([['NETH-1']]);
+        await expect.element(page.getByRole('status')).toBeVisible();
+        expect(request.mock.calls[0]?.[0].url).toContain(
+            '/tickets/lookup?system=NETH-1',
+        );
+        expect(screen.emitted('update:system')).toEqual([['NETH-1']]);
+    });
+
+    it('looks up the given system right away', async () => {
+        respondWith(result);
+
+        await render(SystemLookupDrawer, {
+            props: { isShown: true, system: 'NETH-1' },
+        });
+
+        await expect.element(systemKey).toHaveValue('NETH-1');
+        await expect.element(systemKey).toHaveFocus();
+        await expect.element(page.getByRole('status')).toBeVisible();
     });
 
     it('asks for a missing system key', async () => {
-        const screen = await renderLookup();
+        await render(SystemLookupDrawer, {
+            props: { isShown: true, system: null },
+        });
 
-        await page.getByRole('button', { name: 'Look up' }).click();
+        await lookUpButton.click();
 
         await expect
             .element(page.getByText('Enter a system key'))
             .toBeVisible();
-        expect(screen.emitted('lookUp')).toBeUndefined();
+        expect(request).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -56,50 +86,51 @@ describe('SystemLookupDrawer', () => {
         [{ release: 'complete' }, 'Complete release'],
         [{ release: null, snapshot: null }, 'No release yet'],
     ])('shows %o as "%s"', async (values, text) => {
-        await renderLookup({ result: { ...result, ...values } });
+        await lookUp(values);
 
-        await expect.element(systemKey).toHaveValue('NETH-1');
         await expect.element(page.getByText(text)).toBeVisible();
     });
 
-    it('creates or edits the ticket of the result', async () => {
-        const screen = await renderLookup({ result });
-        await page.getByRole('button', { name: 'Create fixed ticket' }).click();
-        expect(screen.emitted('createTicket')).toEqual([['NETH-1']]);
-
-        await screen.rerender({
-            result: { ...result, ticket_override: ticket },
+    it('says when the lookup fails', async () => {
+        respondWith({}, 500);
+        await render(SystemLookupDrawer, {
+            props: { isShown: true, system: null },
         });
-        await page.getByRole('button', { name: 'Edit ticket' }).click();
-        expect(screen.emitted('editTicket')).toEqual([[ticket]]);
+        await systemKey.fill('NETH-1');
+
+        await lookUpButton.click();
+
+        await expect
+            .element(page.getByText('Cannot look up system'))
+            .toBeVisible();
     });
 
-    it('forgets a key without a result when it opens again', async () => {
-        const screen = await renderLookup();
-        await systemKey.fill('NETH-9');
+    it.each([
+        [{}, 'Create fixed ticket', 'createTicket', 'NETH-1'],
+        [{ ticket_override: ticket }, 'Edit ticket', 'editTicket', ticket],
+    ])(
+        'with %o, "%s" emits once it is gone',
+        async (values, name, event, payload) => {
+            const screen = await lookUp(values);
 
-        await screen.rerender({ isShown: false });
+            await page.getByRole('button', { name }).click();
+            expect(screen.emitted(event)).toBeUndefined();
+
+            await expect.element(systemKey).not.toBeInTheDocument();
+            expect(screen.emitted(event)).toEqual([[payload]]);
+        },
+    );
+
+    it('starts empty when it opens again', async () => {
+        const screen = await lookUp();
+        await expect.element(page.getByRole('status')).toBeVisible();
+
+        await page.getByRole('button', { name: 'Close' }).click();
         await expect.element(systemKey).not.toBeInTheDocument();
+        await screen.rerender({ isShown: false });
         await screen.rerender({ isShown: true });
 
         await expect.element(systemKey).toHaveValue('');
-    });
-
-    it('emits close', async () => {
-        const screen = await renderLookup();
-
-        await page.getByRole('button', { name: 'Close' }).click();
-
-        expect(screen.emitted('close')).toHaveLength(1);
-    });
-
-    it('emits closed once it is gone', async () => {
-        const screen = await renderLookup();
-
-        await screen.rerender({ isShown: false });
-        expect(screen.emitted('closed')).toBeUndefined();
-
-        await expect.element(systemKey).not.toBeInTheDocument();
-        expect(screen.emitted('closed')).toHaveLength(1);
+        await expect.element(page.getByRole('status')).not.toBeInTheDocument();
     });
 });
