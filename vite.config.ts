@@ -3,6 +3,7 @@ import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
 import { fontsource } from 'laravel-vite-plugin/fonts';
+import vueDevTools from 'vite-plugin-vue-devtools';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 import { playwright } from 'vite-plus/test/browser-playwright';
 
@@ -32,6 +33,10 @@ export default defineConfig({
                 },
             },
         }),
+        // Laravel serves the HTML, so the dev tools are loaded from the entry point
+        process.env.VITEST
+            ? null
+            : vueDevTools({ appendTo: 'resources/js/app.ts' }),
     ]),
     resolve: {
         tsconfigPaths: true,

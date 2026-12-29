@@ -50,6 +50,7 @@
         "playwright": "1.65.2",
         "prettier": "^3.10.3",
         "prettier-plugin-tailwindcss": "^0.8.1",
+        "vite-plugin-vue-devtools": "^8.2.1",
         "vite-plus": "1.10.0",
         "vitest-browser-vue": "^3.1.0",
         "vue-tsc": "^3.3.13"
