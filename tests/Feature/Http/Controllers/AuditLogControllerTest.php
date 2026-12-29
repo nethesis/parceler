@@ -165,5 +165,5 @@ it('paginates the events and redirects a page past the last one', function () {
         ->where('events.total', 6)
         ->where('events.current_page', 2)
         ->where('events.per_page', 5));
-    actingAs($user)->get('/audit-log?per_page=5&page=3')->assertRedirectToRoute('audit-log', ['per_page' => 5, 'page' => 2]);
+    actingAs($user)->get('/audit-log?per_page=5&page=3')->assertRedirectToRoute('audit-log.index', ['per_page' => 5, 'page' => 2]);
 });
