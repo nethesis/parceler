@@ -21,8 +21,8 @@ class CreateUserAction
         $user->name = $name;
         $user->password = Str::random(40);
         $user->setRememberToken(Str::random(60));
-        $user->deleted_at = null;
-        $user->save();
+        // the activity log only follows restore(), not a cleared deleted_at
+        $user->trashed() ? $user->restore() : $user->save();
 
         return $user;
     }

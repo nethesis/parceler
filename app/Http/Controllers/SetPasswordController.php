@@ -42,6 +42,7 @@ class SetPasswordController extends Controller
             $user->password = $password;
             $user->setRememberToken(Str::random(60));
             $user->save();
+            activity()->performedOn($user)->causedBy($user)->event('password_changed')->log('password_changed');
         });
         if ($status !== Password::PASSWORD_RESET) {
             throw ValidationException::withMessages([

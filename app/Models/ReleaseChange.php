@@ -11,6 +11,8 @@ use App\ReleaseState;
 use Database\Factories\ReleaseChangeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 /**
  * What a release looked like after each of its changes.
@@ -18,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
 class ReleaseChange extends Model
 {
     /** @use HasFactory<ReleaseChangeFactory> */
-    use HasFactory;
+    use HasFactory, LogsActivity;
 
     public const UPDATED_AT = null;
 
@@ -37,5 +39,10 @@ class ReleaseChange extends Model
         return [
             'state' => ReleaseState::class,
         ];
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->logFillable();
     }
 }

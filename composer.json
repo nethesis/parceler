@@ -38,6 +38,7 @@
         "open-telemetry/opentelemetry-auto-guzzle": "^1.5",
         "open-telemetry/opentelemetry-auto-laravel": "^1.10",
         "open-telemetry/sdk": "^1.17",
+        "spatie/laravel-activitylog": "^5.1",
         "spatie/laravel-prometheus": "^1.7"
     },
     "require-dev": {

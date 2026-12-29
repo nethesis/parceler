@@ -20,6 +20,8 @@ class CreatePasswordLinkAction
      */
     public function handle(User $user): array
     {
+        activity()->performedOn($user)->event('password_link_created')->log('password_link_created');
+
         return [
             'name' => $user->name,
             'url' => route('password.edit', ['token' => Password::createToken($user), 'email' => $user->email]),

@@ -33,6 +33,7 @@ class AccountController extends Controller
         $request->user()->update(['password' => $validated['password']]);
         // a pending password link could still replace the new password
         Password::deleteToken($request->user());
+        activity()->performedOn($request->user())->event('password_changed')->log('password_changed');
         Inertia::flash('toast', [
             'kind' => 'success',
             'title' => 'account.password_changed',

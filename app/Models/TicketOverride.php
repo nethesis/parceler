@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 /**
  * A fixed rollout ticket for a machine, used on every release instead of the hashed one.
@@ -21,7 +23,7 @@ use Illuminate\Support\Facades\Cache;
 class TicketOverride extends Model
 {
     /** @use HasFactory<TicketOverrideFactory> */
-    use HasFactory;
+    use HasFactory, LogsActivity;
 
     protected $fillable = [
         'system_id',
@@ -30,6 +32,11 @@ class TicketOverride extends Model
         'ticket',
         'description',
     ];
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->logFillable()->logOnlyDirty()->dontLogEmptyChanges();
+    }
 
     /**
      * The fixed ticket of the machine, null when it has none.
