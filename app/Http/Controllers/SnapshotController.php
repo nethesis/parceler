@@ -9,8 +9,10 @@ namespace App\Http\Controllers;
 
 use App\Actions\CompareSnapshotAction;
 use App\FileChange;
+use App\Jobs\PullRepository;
 use App\Models\Snapshot;
 use App\SnapshotState;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
@@ -47,6 +49,23 @@ class SnapshotController extends Controller
                 'per_page' => $snapshots->perPage(),
             ],
         ]);
+    }
+
+    /**
+     * Requests a pull of every configured repository, same as the nightly one.
+     */
+    public function pull(): RedirectResponse
+    {
+        foreach (array_keys(config('repositories.repositories')) as $repository) {
+            PullRepository::dispatch($repository);
+        }
+        Inertia::flash('toast', [
+            'kind' => 'success',
+            'title' => 'snapshots.pull_requested',
+            'description' => 'snapshots.pull_requested_description',
+        ]);
+
+        return back();
     }
 
     /**

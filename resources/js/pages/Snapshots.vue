@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { faCamera } from '@fortawesome/free-solid-svg-icons';
-import { Head, router } from '@inertiajs/vue3';
-import { NeEmptyState, NeHeading } from '@nethesis/vue-components';
+import { faCamera, faCloudArrowDown } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { NeButton, NeEmptyState, NeHeading } from '@nethesis/vue-components';
 
 import AppShell from '@/components/shell/AppShell.vue';
 import SnapshotsTable, {
@@ -19,6 +20,8 @@ const props = defineProps<{
     };
 }>();
 
+const pullForm = useForm();
+
 function load(perPage: number, page: number) {
     router.get(
         '/snapshots',
@@ -30,6 +33,10 @@ function load(perPage: number, page: number) {
     );
 }
 
+function pullNow() {
+    pullForm.post('/snapshots/pull', { preserveScroll: true });
+}
+
 function openSnapshot(snapshot: Snapshot) {
     router.get(`/snapshots/${snapshot.id}`);
 }
@@ -39,9 +46,25 @@ function openSnapshot(snapshot: Snapshot) {
     <div>
         <Head :title="$t('snapshots.title')" />
         <NeHeading tag="h3" class="mb-2">{{ $t('snapshots.title') }}</NeHeading>
-        <p class="mb-8 max-w-2xl text-tertiary-neutral">
-            {{ $t('snapshots.description') }}
-        </p>
+        <div class="mb-8 flex flex-wrap items-start justify-between gap-6">
+            <p class="max-w-2xl text-tertiary-neutral">
+                {{ $t('snapshots.description') }}
+            </p>
+            <NeButton
+                size="lg"
+                :loading="pullForm.processing"
+                :disabled="pullForm.processing"
+                @click="pullNow"
+            >
+                <template #prefix>
+                    <FontAwesomeIcon
+                        :icon="faCloudArrowDown"
+                        aria-hidden="true"
+                    />
+                </template>
+                {{ $t('snapshots.pull_now') }}
+            </NeButton>
+        </div>
         <NeEmptyState
             v-if="!props.snapshots.total"
             :icon="faCamera"

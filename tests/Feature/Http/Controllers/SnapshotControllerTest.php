@@ -1,13 +1,16 @@
 <?php
 
+use App\Jobs\PullRepository;
 use App\Models\Snapshot;
 use App\Models\User;
 use App\SnapshotState;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function Pest\Laravel\post;
 use function Pest\Laravel\withoutVite;
 
 beforeEach(function () {
@@ -106,4 +109,26 @@ it('rejects an unknown change', function () {
 
     actingAs(User::factory()->create())->get("/snapshots/$snapshot->id?changes[]=moved")
         ->assertSessionHasErrors('changes.0');
+});
+
+it('requires signing in to request a pull', function () {
+    Queue::fake([PullRepository::class]);
+
+    post('/snapshots/pull')->assertRedirect('/login');
+
+    Queue::assertNotPushed(PullRepository::class);
+});
+
+it('requests a pull of every configured repository', function () {
+    config(['repositories.repositories' => ['nethsecurity' => [], 'other' => []]]);
+    Queue::fake([PullRepository::class]);
+
+    actingAs(User::factory()->create())->from('/snapshots?page=2')->post('/snapshots/pull')
+        ->assertRedirect('/snapshots?page=2')
+        ->assertInertiaFlash('toast.kind', 'success')
+        ->assertInertiaFlash('toast.title', 'snapshots.pull_requested');
+
+    Queue::assertPushed(PullRepository::class, 2);
+    Queue::assertPushed(fn (PullRepository $job): bool => $job->repository === 'nethsecurity');
+    Queue::assertPushed(fn (PullRepository $job): bool => $job->repository === 'other');
 });

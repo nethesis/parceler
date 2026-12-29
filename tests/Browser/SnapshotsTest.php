@@ -1,8 +1,10 @@
 <?php
 
+use App\Jobs\PullRepository;
 use App\Models\Snapshot;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\actingAs;
 
@@ -36,4 +38,16 @@ it('opens a snapshot, filters its files and goes back to the list', function () 
         ->assertSee('1 - 2 of 2')
         ->assertPathIs('/snapshots')
         ->assertNoSmoke();
+});
+
+it('requests a pull', function () {
+    Queue::fake([PullRepository::class]);
+    actingAs(User::factory()->create());
+
+    visit('/snapshots')
+        ->click('Pull now')
+        ->assertSee('Pull requested')
+        ->assertNoSmoke();
+
+    Queue::assertPushed(PullRepository::class, 1);
 });
