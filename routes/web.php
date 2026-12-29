@@ -5,6 +5,7 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MySystemController;
 use App\Http\Controllers\ReleaseController;
+use App\Http\Controllers\RolloutController;
 use App\Http\Controllers\SetPasswordController;
 use App\Http\Controllers\SnapshotController;
 use App\Http\Controllers\TicketOverrideController;
@@ -22,7 +23,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/releases', [ReleaseController::class, 'index'])->name('releases.index');
-    Route::controller(ReleaseController::class)->prefix('releases/{repository}')->name('releases.')->group(function () {
+    Route::controller(RolloutController::class)->prefix('releases/{repository}')->name('releases.')->group(function () {
         Route::post('/hold', 'hold')->name('hold');
         Route::post('/resume', 'resume')->name('resume');
         Route::post('/push', 'push')->name('push');
